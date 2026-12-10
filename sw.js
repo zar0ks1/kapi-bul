@@ -3,7 +3,7 @@
    - Belediye harita görüntüleri ve sokak verileri: önce ağ (güncel), başarılıysa kopyayı yenile;
      ağ yoksa ya da yavaşsa telefondaki kopya
    Sadece kullanıcının zaten görüntülediği parçalar kaydedilir; toplu indirme yapılmaz. */
-const SHELL = 'kb-shell-v3';
+const SHELL = 'kb-shell-v4';
 const TILES = 'kb-tiles-v3';
 const DATA = 'kb-data-v1';
 const MAX_TILES = 250; /* Android Chrome her parçayı ~7 MB sayıyor; son baktığın ~300 parça saklanır */
@@ -58,7 +58,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
-  if (u.origin === self.location.origin) { e.respondWith(networkFirst(req, SHELL, 5000)); return; }
+  if (u.origin === self.location.origin) { e.respondWith(networkFirst(new Request(req, { cache: 'no-cache' }), SHELL, 5000).catch(() => caches.match(req, { ignoreSearch: true }))); return; }
   if (u.hostname === 'cdnjs.cloudflare.com' || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.open(SHELL).then(c => c.match(req).then(hit => hit || fetch(req).then(res => { c.put(req, res.clone()); return res; })))); return;
   }
