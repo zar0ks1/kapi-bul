@@ -22,7 +22,8 @@
    LAYOUT: üst bar + harita + alt kutu */
 :root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0d1424);--card:light-dark(#fff,#16203a);--ink:light-dark(#101828,#e8edf7);--mut:light-dark(#5b6578,#9aa6bf);--blue:#1a4c9c;--line:light-dark(#d9dfea,#26324f);--acc:#f08a00;--soft:light-dark(#e8eefa,#1d2a4a)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;height:100dvh}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Barlow Semi Condensed",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 12px;border:0;border-radius:10px;font:inherit;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none;color:#fff;background:var(--blue)}
@@ -115,7 +116,11 @@ const LBL=(size,fill,halo,dy)=>'<TextSymbolizer><Label><ogc:PropertyName>kapi_no
 const DOT=(size,fill)=>'<PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name="fill">'+fill+'</CssParameter></Fill></Mark><Size>'+size+'</Size></Graphic></PointSymbolizer>';
 /* belediyenin güncel kapı katmanı, kendi büyük yazı stilimizle */
 L.tileLayer.wms(WMS,{layers:'004_kentrehberi_yapi,008_kentrehberi_yol',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,attribution:'Çarşamba Belediyesi'}).addTo(map);
-L.tileLayer.wms(WMS,{layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:17,SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT}).addTo(map);
+const kl=L.tileLayer.wms(WMS,{layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:17,SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT}).addTo(map);
+function kapiFor(m){ /* sadece seçili mahallenin güncel numaraları */
+  const f=m?'<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>mahalle_adi</ogc:PropertyName><ogc:Literal>'+xe(m)+'</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>':'';
+  kl.setParams({SLD_BODY:SLDH+f+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT});
+}
 /* aranan numara vurgusu (güncel veriden) */
 const hl=L.tileLayer.wms(WMS,{layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:14,SLD_BODY:SLDH+SLDT});
 function highlight(no,street){
@@ -185,7 +190,7 @@ $('ref').onclick=()=>mah&&setMah(mah,true);
 $('ref2').onclick=()=>{$('pick').hidden=true;mah&&setMah(mah,true);};
 
 async function setMah(m,force){
-  mah=m;cur=null;highlight('');store.set('kb-mah',m);$('mbtn').textContent=tc(m)+' ▾';$('q').disabled=true;$('q').value='';$('sug').innerHTML='';
+  mah=m;cur=null;highlight('');kapiFor(m);store.set('kb-mah',m);$('mbtn').textContent=tc(m)+' ▾';$('q').disabled=true;$('q').value='';$('sug').innerHTML='';
   const c=!force&&store.get('kb-p3-'+m);
   if(c){data=c;ready(true);return;}
   $('stat').textContent='Sokaklar yükleniyor…';
@@ -243,6 +248,8 @@ async function poiSearch(q){
   el.outerHTML=window._poi.map((x,i)=>'<button type="button" class="poi" data-p="'+i+'">● '+esc(tcp(x.n))+'</button>').join('');
 }
 $('q').addEventListener('focus',()=>{$('q').select();});
+$('q').addEventListener('blur',()=>{setTimeout(()=>{window.scrollTo(0,0);map.invalidateSize();},120);});
+window.addEventListener('resize',()=>{window.scrollTo(0,0);});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&window._sg&&window._sg.length){go(window._sg[0].s);}});
 $('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p!=null){goPoi(window._poi[+b.dataset.p]);return;}go(window._sg[+b.dataset.i].s);};
 function goPoi(x){$('q').blur();$('sug').innerHTML='';cur=null;maskMode=null;drawMask();highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tcp(x.n));}
