@@ -6,169 +6,219 @@
 <title>Kapı Bul – Çarşamba</title>
 <meta name="theme-color" content="#1a4c9c">
 <style>
-/* VOICE: sade, hızlı, tek elle kullanılan saha aracı
+/* VOICE: saha aracı, tek elle, hızlı
    IDEA: mavi kapı numarası tabelası
-   PICTURE: bulunan kapı, büyük mavi tabela gibi
-   COLOUR/TYPE: tabela mavisi, beyaz, ikaz turuncusu; Barlow Semi Condensed
-   LAYOUT: tek sütun, büyük butonlar, başparmak mesafesinde */
-:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0d1424);--card:light-dark(#fff,#16203a);--ink:light-dark(#101828,#e8edf7);--mut:light-dark(#5b6578,#9aa6bf);--blue:#1a4c9c;--line:light-dark(#d9dfea,#26324f);--acc:#f08a00}
+   PICTURE: bulunan kapı büyük mavi tabela
+   COLOUR/TYPE: tabela mavisi, beyaz, turuncu vurgu; Barlow Semi Condensed
+   LAYOUT: üstte kilitli mahalle, altında tek arama kutusu, sonuçlar canlı */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0d1424);--card:light-dark(#fff,#16203a);--ink:light-dark(#101828,#e8edf7);--mut:light-dark(#5b6578,#9aa6bf);--blue:#1a4c9c;--line:light-dark(#d9dfea,#26324f);--acc:#f08a00;--soft:light-dark(#e8eefa,#1d2a4a)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Barlow Semi Condensed",system-ui,sans-serif;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-header{background:var(--blue);color:#fff;padding:14px 16px 12px}
-header h1{margin:0;font-size:26px;line-height:1.05}
-header p{margin:2px 0 0;font-size:14px;opacity:.85}
-main{max-width:640px;margin:0 auto;padding:14px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-label{display:block;font-size:14px;color:var(--mut);margin:8px 0 4px}
-textarea,input{width:100%;font:inherit;font-size:17px;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-textarea{min-height:76px;resize:vertical}
-textarea:focus,input:focus{outline:3px solid #7fa6e6;border-color:var(--blue)}
-.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) minmax(0,.7fr);gap:8px}
-@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row>div:last-child{grid-column:span 2}}
-button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 16px;border:0;border-radius:10px;font:inherit;font-weight:600;font-size:17px;cursor:pointer;text-decoration:none;color:#fff;background:var(--blue)}
-button:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.go{width:100%;margin-top:12px;font-size:19px;min-height:54px}
-.ghost{background:transparent;color:var(--blue);border:1.5px solid var(--line)}
-:root[data-theme=dark] .ghost,.dark .ghost{color:#9cc0ff}
-.msg{font-size:15px;color:var(--mut);margin:6px 2px 10px}
-.msg.err{color:#c4320a}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 14px;border:0;border-radius:10px;font:inherit;font-weight:600;font-size:17px;cursor:pointer;text-decoration:none;color:#fff;background:var(--blue)}
+button:focus-visible,.btn:focus-visible,input:focus{outline:3px solid var(--acc);outline-offset:1px}
+input{width:100%;font:inherit;font-size:19px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+main{max-width:640px;margin:0 auto;padding:12px}
+.msg{font-size:15px;color:var(--mut);margin:8px 2px}
+.err{color:#c4320a}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&display=swap">
 </head>
 <body>
-<header><h1>Kapı Bul</h1><p>Çarşamba Belediyesi güncel numarataj verisinden kapıyı bulur, navigasyonu açar.</p></header>
-<main>
-<form class="box" id="f">
-  <label for="adr">Adresi yapıştır</label>
-  <textarea id="adr" placeholder="Örn: Orta Mah. Atatürk Sk. No:12 Çarşamba/Samsun" autocomplete="off"></textarea>
-  <div class="row">
-    <div><label for="mah">Mahalle</label><input id="mah" autocomplete="off" placeholder="Orta"></div>
-    <div><label for="yol">Cadde / sokak</label><input id="yol" autocomplete="off" placeholder="Atatürk veya 1039"></div>
-    <div><label for="no">Kapı no</label><input id="no" inputmode="text" autocomplete="off" placeholder="12"></div>
-  </div>
-  <button class="go" type="submit">Kapıyı bul</button>
-</form>
-<p class="msg" id="msg">Adresi yapıştırınca kutular kendiliğinden dolar. Mahalle boş kalabilir.</p>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:10px 12px 12px}
+.top .in{max-width:640px;margin:0 auto}
+.mrow{display:flex;gap:8px;align-items:center}
+.mbtn{flex:1;justify-content:space-between;background:#fff1;border:2px solid #fff6;font-size:22px;min-height:52px}
+.mbtn small{font-size:13px;font-weight:400;opacity:.85}
+.top .st{font-size:13px;opacity:.85;margin-top:6px;display:flex;justify-content:space-between;gap:8px}
+.top .st button{min-height:28px;padding:0 8px;font-size:13px;background:#fff2}
+.qbox{margin-top:10px}
+.qbox input{border:0;font-size:20px}
+</style>
+<div class="top"><div class="in">
+  <div class="mrow"><button class="mbtn" id="mbtn" type="button"><span id="mname">Mahalle seç</span><small>değiştir ▾</small></button></div>
+  <div class="st"><span id="stat">Önce dağıtım yapacağın mahalleyi seç.</span><button type="button" id="ref" hidden>Yenile</button></div>
+  <div class="qbox"><input id="q" placeholder="Sokak ve kapı no: örn. atatürk 12" autocomplete="off" autocapitalize="characters" enterkeyhint="search" disabled></div>
+</div></div>
 
 <style>
-.res{display:grid;gap:12px;margin-bottom:16px}
-.hit{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pick{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column}
+.pick[hidden]{display:none}
+.pick .ph{padding:12px;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.plist{overflow-y:auto;padding:8px 12px 40px;display:grid;gap:6px}
+.plist button{justify-content:flex-start;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.plist button.on{background:var(--blue);color:#fff}
+</style>
+<div class="pick" id="pick" hidden>
+  <div class="ph"><input id="pq" placeholder="Mahalle ara…" autocomplete="off"><button type="button" class="ghost" id="pclose">Kapat</button></div>
+  <div class="plist" id="plist"></div>
+</div>
+
+<style>
+.streets{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.streets button{min-height:42px;font-size:16px;background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}
+.streets button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.streets button small{font-weight:400;opacity:.7}
+.hit{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:10px 0}
 .plate{display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--blue);color:#fff}
-.num{flex:none;min-width:64px;height:64px;padding:0 10px;display:grid;place-items:center;border:3px solid #fff;border-radius:10px;font-size:32px;font-weight:700;line-height:1}
-.plate b{display:block;font-size:20px;line-height:1.1}
+.num{flex:none;min-width:70px;height:70px;padding:0 10px;display:grid;place-items:center;border:3px solid #fff;border-radius:10px;font-size:34px;font-weight:700;line-height:1}
+.plate b{display:block;font-size:21px;line-height:1.1}
 .plate span{font-size:14px;opacity:.85}
-.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px}
-.nav .btn{font-size:15px;padding:0 6px}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 12px 6px}
+.nav .btn{font-size:16px;padding:0 6px}
 .y{background:#e5372b}.g{background:#1f8a4c}.a{background:#2b2f36}
-.extra{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+.extra{display:flex;flex-wrap:wrap;gap:8px;padding:6px 12px 12px}
 .extra .btn,.extra button{min-height:40px;font-size:14px}
-.near{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
-.near button{min-width:56px}
-h2{font-size:18px;margin:6px 2px}
+h2{font-size:17px;margin:14px 2px 6px;color:var(--mut);font-weight:600}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.nums button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-size:18px;padding:0 4px}
+.nums button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.warn{background:#fff4e0;color:#7a3d00;border-radius:10px;padding:10px 12px;font-size:15px;margin:10px 0}
+:root[data-theme=dark] .warn{background:#3a2a10;color:#ffd9a0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .warn{background:#3a2a10;color:#ffd9a0}}
+footer{font-size:13px;color:var(--mut);margin:24px 2px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:3px solid var(--blue);box-shadow:0 -8px 24px #0003;padding-bottom:env(safe-area-inset-bottom)}
+.sheet[hidden]{display:none}
+.sin{max-width:640px;margin:0 auto}
+.shead{display:flex;align-items:center;gap:12px;padding:12px 12px 0}
+.shead .num{background:var(--blue);color:#fff;border:0;min-width:58px;height:58px;font-size:28px}
+.adr{flex:1;margin:0;font-size:19px;font-weight:600;line-height:1.2}
+.x{flex:none;min-height:40px;width:40px;padding:0;background:var(--soft);color:var(--ink)}
 </style>
-<section class="res" id="res" aria-live="polite"></section>
-
-<style>
-.hist{display:flex;flex-wrap:wrap;gap:8px}
-.hist button{min-height:40px;font-size:14px;font-weight:400}
-small{display:block;color:var(--mut);font-size:13px;margin-top:18px}
-</style>
-<div class="box" id="hbox" hidden><h2>Son aramalar</h2><div class="hist" id="hist"></div></div>
-<small>Veri: keos.carsamba.bel.tr (Çarşamba Belediyesi Kent Rehberi). Her aramada sadece aranan adres sorgulanır. Kişisel bilgi gösterilmez.</small>
+<div class="sheet" id="sheet" hidden aria-live="polite"></div>
+<main>
+  <p class="msg" id="msg"></p>
+  <div id="out"></div>
+  <footer>Veri: Çarşamba Belediyesi Kent Rehberi (keos.carsamba.bel.tr). Seçilen mahallenin kapıları bu telefonda saklanır, “Yenile” ile güncellenir. Kişisel bilgi alınmaz.</footer>
 </main>
 
 <script>
 {
-const API='https://keos.carsamba.bel.tr/cbsproxy/';
+const API='https://keos.carsamba.bel.tr/cbsproxy/features?collection=public.ykr_kapi&limit=30000&filter=';
+const MAHS="ACIKLI|AĞCAGÜNEY|AHUBABA|AKÇALTI|AKÇATARLA|AKKUZULU|ALİ FUAT BAŞGİL|ALİBEYLİ|ALLI|ARIM KÖSELİ|AŞAĞI DİKENCİK|AŞAĞI DONURLU|AŞAĞI ESENLİ|AŞAĞI KAVACIK|AŞAĞI MUSALLA|AŞAĞI TURGUTLU|AŞIKLI|ATAKÖY|BAFRACALI|BAHÇELİEVLER|BAYRAMLI|BEYLERCE|BEYYENİCE|BEZİRGAN|BOYACILI|BÖLMEÇAYIR|CANLI|CUMHURİYET|ÇALTI|ÇAMLICA|ÇATAK|ÇAY|ÇAYVAR|ÇELİKLİ|ÇERÇİLER|ÇINARLIK|DALBAHÇE|DAMLATAŞ|DEMİRASLAN|DEMİRCİLİ|DEMİRLİ|DENİZLER|DEYİNCEK|DİKBIYIK|DURAKBAŞI|DURUSU|EĞERCİLİ|EĞRİDERE|EĞRİKUM|EPÇELİ|ESENÇAY|ESENTEPE|GAZİ|GÖKÇEÇAKMAK|GÖKÇELİ|GÜLDERE|GÜLÖREN|GÜLYAZI|GÜNEŞLİ|GÜZPINAR|HACILIÇAY|HASBAHÇE|HELVACALI|HÜRRİYET|IRMAKSIRTI|İSTİKLAL|KABACEVİZ|KARAAĞAÇ|KARABAHÇE|KARACALI|KARAKAYA|KARAKULAK|KARAMUSTAFALI|KAYDAN|KEMER|KESTANEPINAR|KIZILOT|KİRAZBUCAĞI|KİRAZLIKÇAY|KOCAKAVAK|KOLDERE|KONUKLUK|KÖKLÜK|KÖROĞLU|KUMKÖY|KUMTEPE|KURTAHMETLİ|KURTULUŞ|KUŞÇULU|KUŞHANE|KÜRTÜN|MAHMUTLU|MELİK|MUSÇALI|NAMAZLI|ORDU|ORDUBAŞI|ORTA|OTLUK|OVACIK|OYMALI|ÖMERLİ|PAŞAYAZI|PORSUK|SAHİL|SARAÇLI|SARICALI|SEFALI|SELİMİYE|SIĞIRTMAÇ|SOĞUCAK|SUĞLUCA|SUNGURLU|ŞENYURT|ŞEYHGÜVEN|ŞEYHHABİL|TAŞDEMİR|TATARLI|TİLKİLİ|TURGUTLU|ULUKÖY|ULUPINAR|UMUT|USTACALI|UZUNLU|ÜÇKÖPRÜ|VAKIFKÖPRÜ|YALI|YAMANLI|YAYCILAR|YENİ KARACALI|YENİ KIŞLA|YENİ KÖSELİ|YEŞİLDERE|YEŞİLIRMAK|YEŞİLOVA|YUKARI AĞCAGÜNEY|YUKARI DİKENCİK|YUKARI DONURLU|YUKARI ESENLİ|YUKARI KARABAHÇE|YUKARI KAVACIK|ZÜMRÜT".split('|');
 const $=id=>document.getElementById(id);
-const up=s=>(s||'').toLocaleUpperCase('tr-TR').replace(/\s+/g,' ').trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const q=s=>"'"+String(s).replace(/'/g,"''")+"'";
+const up=s=>String(s||'').toLocaleUpperCase('tr-TR');
+const fold=s=>up(s).replace(/[ÇĞİIÖŞÜÂÎÛ]/g,c=>({'Ç':'C','Ğ':'G','İ':'I','I':'I','Ö':'O','Ş':'S','Ü':'U','Â':'A','Î':'I','Û':'U'}[c])).replace(/[.,;:]/g,' ').replace(/\s+/g,' ').trim();
+const TYPES=/\b(SOKAGI|SOKAK|SOK|SK|CADDESI|CADDE|CAD|CD|BULVARI|BULV|BLV|BUL|YOLU|MEYDANI|GECIDI)\b/g;
+const numOf=s=>{const m=String(s).match(/^\d+/);return m?+m[0]:NaN};
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[n];}
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 
-const MAH=/([A-ZÇĞİÖŞÜ0-9.\- ]+?)\s*\bMAH(?:ALLES[İI]|\.|\b)/;
-const YOL=/([A-ZÇĞİÖŞÜ0-9.\- ]+?)\s*\b(SOKA[KĞ][Iİ]?|SOK|SK|CADDES[İI]|CAD|CD|BULVARI|BULV|BLV|BUL|YOLU)\b\.?/;
-const NO=/\bNO\s*[:.]?\s*([0-9]+[A-Z]?(?:\s*[\/-]\s*[0-9A-Z]+)?)/;
+let mah=store.get('kb-mah'), data=null, streets=[], selStreet=null, selNo=null;
 
-function parse(t){
-  let s=up(t).replace(/[,;]/g,' ');
-  const o={};
-  let m=s.match(MAH); if(m){o.mah=m[1].trim().split(' ').slice(-3).join(' ');s=s.replace(m[0],' ');}
-  m=s.match(YOL); if(m){o.yol=m[1].trim().split(' ').slice(-4).join(' ');s=s.replace(m[0],' ');}
-  m=s.match(NO); if(m)o.no=m[1].replace(/\s+/g,'');
-  return o;
-}
-$('adr').addEventListener('input',()=>{const o=parse($('adr').value);if(o.mah)$('mah').value=o.mah;if(o.yol)$('yol').value=o.yol;if(o.no)$('no').value=o.no;});
+/* --- mahalle seçici --- */
+function drawPick(){const f=fold($('pq').value);$('plist').innerHTML=MAHS.filter(m=>!f||fold(m).includes(f)).map(m=>`<button type="button" data-m="${esc(m)}" class="${m===mah?'on':''}">${esc(m)}</button>`).join('')||'<p class="msg">Bulunamadı.</p>';}
+$('mbtn').onclick=()=>{$('pick').hidden=false;$('pq').value='';drawPick();$('pq').focus();};
+$('pclose').onclick=()=>{$('pick').hidden=true;};
+$('pq').oninput=drawPick;
+$('plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('pick').hidden=true;setMah(b.dataset.m);};
 
-function yolFilter(y){
-  y=up(y).replace(/\b(SOKA[KĞ][Iİ]?|SOK|SK|CADDES[İI]|CAD|CD|BULVARI|BULV|BLV|YOLU)\b\.?/g,'').replace(/\.$/,'').trim();
-  if(/^\d+$/.test(y))return `yol_adi IN (${q(y)},${q(y+'.')})`;
-  return `yol_adi ILIKE ${q('%'+y+'%')}`;
-}
-async function get(filter,limit){
-  const r=await fetch(API+'features?collection=public.ykr_kapi&limit='+limit+'&filter='+encodeURIComponent(filter));
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  return (await r.json()).features.map(f=>({no:f.properties.kapi_no,mah:f.properties.mahalle_adi,yol:f.properties.yol_adi,lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]}));
-}
-const navs=h=>{const ll=h.lat.toFixed(6)+','+h.lon.toFixed(6);return `
- <div class="nav">
-  <a class="btn y" href="yandexnavi://build_route_on_map?lat_to=${h.lat}&lon_to=${h.lon}">Yandex Navi</a>
-  <a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving">Google</a>
-  <a class="btn a" href="https://maps.apple.com/?daddr=${ll}&dirflg=d">Apple</a>
- </div>
- <div class="extra">
-  <a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~${ll}&rtt=auto">Yandex Haritalar</a>
-  <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${ll}">Haritada gör</a>
-  <button type="button" class="ghost" data-copy="${ll}">Koordinatı kopyala</button>
- </div>`};
-const card=h=>`<article class="hit"><div class="plate"><div class="num">${esc(h.no)}</div><div><b>${esc(h.yol)}${/^\d+\.?$/.test(h.yol)?' Sokak':''}</b><span>${esc(h.mah)} Mah.</span></div></div>${navs(h)}</article>`;
-
-function say(t,err){$('msg').textContent=t;$('msg').className='msg'+(err?' err':'');}
-const numOf=s=>parseInt(String(s),10);
-
-async function search(mah,yol,no){
-  mah=up(mah);no=up(no).replace(/\s+/g,'');
-  if(!yol){say('Cadde veya sokak adını yaz.',true);return;}
-  say('Aranıyor…');$('res').innerHTML='';
-  const parts=[yolFilter(yol)];
-  if(mah)parts.push(`mahalle_adi ILIKE ${q('%'+mah.replace(/\s*MAH.*$/,'')+'%')}`);
+async function setMah(m,force){
+  mah=m;store.set('kb-mah',m);$('mname').textContent=m;$('q').disabled=true;$('ref').hidden=true;
+  const c=!force&&store.get('kb-d-'+m);
+  if(c){data=c;ready();return;}
+  $('stat').textContent='Kapılar indiriliyor…';$('out').innerHTML='';
   try{
-    let hits=[];
-    if(no){
-      hits=await get(parts.concat([`(kapi_no=${q(no)} OR kapi_no ILIKE ${q(no+'/%')} OR kapi_no ILIKE ${q(no+'-%')})`]).join(' AND '),20);
-    }
-    if(hits.length){
-      hits.sort((a,b)=>(a.no===no?0:1)-(b.no===no?0:1));
-      $('res').innerHTML=hits.map(card).join('');
-      say(hits.length===1?'Kapı bulundu.':hits.length+' kayıt bulundu, mahalleyi kontrol et.');
-      save(mah,yol,no);return;
-    }
-    const all=await get(parts.join(' AND '),600);
-    if(!all.length){say(mah?'Bu mahallede bu isimde sokak bulunamadı. Mahalleyi silip tekrar dene.':'Bu isimde sokak bulunamadı. Yazımı kontrol et.',true);return;}
-    const streets=[...new Set(all.map(h=>h.mah+' | '+h.yol))];
-    const n=numOf(no);
-    let near=all;
-    if(!isNaN(n))near=[...all].sort((a,b)=>Math.abs((numOf(a.no)||1e6)-n)-Math.abs((numOf(b.no)||1e6)-n)).slice(0,8);
-    else near=all.slice(0,12);
-    window._near=near;
-    $('res').innerHTML=`<div class="box"><h2>${no?esc(no)+' numara kayıtlı değil. Aynı sokaktaki en yakın kapılar:':'Bu sokaktaki kapılar:'}</h2>
-      <p class="msg">${streets.length>1?'Birden fazla mahallede bu sokak var: '+esc(streets.slice(0,4).join(', ')):esc(streets[0])}</p>
-      <div class="near">${near.map((h,i)=>`<button type="button" data-i="${i}">${esc(h.no)}</button>`).join('')}</div></div>`;
-    say(no?'Tam numara yok, en yakın kapılardan birini seç.':'Bir kapı seç.');
-  }catch(e){say('Belediye servisine ulaşılamadı. İnternet bağlantını kontrol et. ('+e.message+')',true);}
+    const r=await fetch(API+encodeURIComponent(`mahalle_adi='${m.replace(/'/g,"''")}'`));
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    data={t:Date.now(),k:j.features.map(f=>[f.properties.yol_adi||'',String(f.properties.kapi_no||''),+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6)])};
+    for(const k of Object.keys(localStorage))if(k.startsWith('kb-d-')&&k!=='kb-d-'+m&&Object.keys(localStorage).filter(x=>x.startsWith('kb-d-')).length>3)localStorage.removeItem(k);
+    store.set('kb-d-'+m,data);ready();
+  }catch(e){$('stat').textContent='İndirilemedi. İnterneti kontrol edip tekrar dene.';$('ref').hidden=false;}
 }
-$('res').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.copy){navigator.clipboard?.writeText(b.dataset.copy).then(()=>{b.textContent='Kopyalandı';},()=>{b.textContent=b.dataset.copy;});return;}
-  if(b.dataset.i!=null){const h=window._near[+b.dataset.i];$('res').innerHTML=card(h);say('Seçilen kapı: '+h.no);}
-});
-$('f').addEventListener('submit',e=>{e.preventDefault();$('adr').blur();search($('mah').value,$('yol').value,$('no').value);});
+$('ref').onclick=()=>mah&&setMah(mah,true);
+function ready(){
+  const by=new Map();
+  for(const k of data.k){const n=k[0];if(!by.has(n))by.set(n,[]);by.get(n).push(k);}
+  streets=[...by].map(([n,ks])=>{const disp=/^\d+\.?$/.test(n)?n.replace(/\.$/,'')+'. Sokak':n;return{n,disp,f:fold(n.replace(/\.$/,'')),w:fold(n).split(' '),ks:ks.sort((a,b)=>(numOf(a[1])-numOf(b[1]))||a[1].localeCompare(b[1],'tr'))}});
+  const d=new Date(data.t);
+  $('stat').textContent=`${streets.length} sokak · ${data.k.length} kapı · ${d.toLocaleDateString('tr-TR')} ${d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}`;
+  $('ref').hidden=false;$('q').disabled=false;$('q').focus();run();
+}
 
-function load(){try{return JSON.parse(localStorage.getItem('kapibul-h')||'[]')}catch{return[]}}
-function save(m,y,n){try{const h=load().filter(x=>!(x.m===m&&x.y===up(y)&&x.n===n));h.unshift({m,y:up(y),n});localStorage.setItem('kapibul-h',JSON.stringify(h.slice(0,8)));}catch{}showH();}
-function showH(){const h=load();$('hbox').hidden=!h.length;$('hist').innerHTML=h.map((x,i)=>`<button type="button" class="ghost" data-h="${i}">${esc([x.m,x.y,x.n].filter(Boolean).join(' '))}</button>`).join('');}
-$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=load()[+b.dataset.h];$('mah').value=x.m;$('yol').value=x.y;$('no').value=x.n;search(x.m,x.y,x.n);});
-showH();
+/* --- arama --- */
+function parseQ(raw){
+  let s=fold(raw).replace(/\bCARSAMBA\b|\bSAMSUN\b|\bTURKIYE\b/g,' ');
+  const fm=fold(mah||'');if(fm)s=s.replace(new RegExp('\\b'+fm+'\\b( MAH\\w*)?'),' ');
+  s=s.replace(/\b\w+ MAH(ALLESI)?\b/g,' ').replace(/\bMAH(ALLESI)?\b/g,' ');
+  s=s.replace(/\b(DAIRE|D|KAT|BLOK)\b\s*\S*/g,' ');
+  let no='';const m=s.match(/\bNO\s*([0-9]+[A-Z]?(?:\s*[\/-]\s*[0-9A-Z]+)?)/)||s.match(/(?:^|\s)([0-9]+[A-Z]?(?:\/[0-9A-Z]+)?)\s*$/);
+  if(m){no=m[1].replace(/\s+/g,'');s=s.replace(m[0],' ');}
+  s=s.replace(/\bNO\b/g,' ').replace(TYPES,' ').replace(/\s+/g,' ').trim();
+  if(!s&&/^\d+$/.test(no)&&!m[0].includes('NO')){/* yalnız sayı: numaralı sokak olabilir */}
+  return{st:s,no:up(no)};
+}
+function score(q,s){
+  if(!q)return 0;
+  if(s.f===q)return 100;
+  if(s.f.startsWith(q))return 90-Math.min(9,(s.f.length-q.length)/3);
+  const qw=q.split(' ');
+  if(qw.every(t=>s.w.some(w=>w.startsWith(t))))return 80;
+  if(s.f.includes(q))return 70;
+  const L=Math.max(1,Math.floor(q.length/4)+ (q.length>=5?1:0));
+  let best=99;for(const w of [s.f,...s.w]){best=Math.min(best,lev(q,w),lev(q,w.slice(0,q.length)));}
+  return best<=L?60-best*10:-1;
+}
+function run(){
+  if(!data)return;
+  showSheet(null);
+  let {st,no}=parseQ($('q').value);
+  let ranked=[];
+  if(st)ranked=streets.map(s=>({s,sc:score(st,s)})).filter(x=>x.sc>=0).sort((a,b)=>b.sc-a.sc||a.s.f.length-b.s.f.length).slice(0,6);
+  if(!st&&no&&/^\d+$/.test(no)){ /* sadece sayı yazıldı: numaralı sokak */
+    ranked=streets.map(s=>({s,sc:s.f===no?100:s.f.startsWith(no)&&/^\d+$/.test(s.f)?85:-1})).filter(x=>x.sc>=0).sort((a,b)=>b.sc-a.sc||a.s.f.length-b.s.f.length).slice(0,6);
+    if(ranked.length){st=no;no='';}
+  }
+  _no=no;
+  if(!st&&!ranked.length){$('msg').textContent=$('q').value?'Sokak adını yaz.':'Sokak adının ilk harflerini ve kapı numarasını yaz. Örn: "uzun çarşı 5" veya "1039 26/3".';$('out').innerHTML='';return;}
+  if(!ranked.length){$('msg').innerHTML=`<span class="err">“${esc(st)}” bu mahallede yok.</span> Yazımı kontrol et ya da mahalleyi değiştir.`;$('out').innerHTML='';return;}
+  if(!selStreet||!ranked.some(r=>r.s===selStreet)||$('q').dataset.last!==st)selStreet=ranked[0].s;
+  $('q').dataset.last=st;
+  draw(ranked,no);
+}
+function draw(ranked,no){
+  const s=selStreet,top=ranked[0];
+  let html=`<div class="streets">${ranked.map((r,i)=>`<button type="button" data-st="${i}" class="${r.s===s?'on':''}">${esc(r.s.disp)} <small>${r.s.ks.length}</small></button>`).join('')}</div>`;
+  if(top.sc<80)html+=`<div class="warn">Tam eşleşme yok. En çok benzeyen sokaklar gösteriliyor, adresi kontrol et.</div>`;
+  const ks=s.ks;let door=null;
+  if(no){door=ks.find(k=>up(k[1])===no)||null;}
+  if(selNo)door=ks.find(k=>k[1]===selNo)||door;
+  if(no&&!door&&!selNo)html+=`<div class="warn">${esc(no)} numara bu sokakta kayıtlı değil. En yakın kapılar aşağıda.</div>`;
+  showSheet(door?{s,k:door}:null);
+  const n=numOf(no);
+  let list=ks;
+  if(no&&!isNaN(n))list=[...ks].sort((a,b)=>Math.abs((numOf(a[1])||1e6)-n)-Math.abs((numOf(b[1])||1e6)-n)).slice(0,12).sort((a,b)=>numOf(a[1])-numOf(b[1]));
+  html+=`<h2>${no?'Yakındaki kapılar':'Bu sokaktaki kapılar ('+ks.length+')'}</h2><div class="nums">${list.map(k=>`<button type="button" data-no="${esc(k[1])}" class="${door&&k===door?'on':''}">${esc(k[1])}</button>`).join('')}</div>`;
+  $('out').innerHTML=html;
+  $('msg').textContent=door?'':(no?'':'Kapı numarasını yaz ya da listeden seç.');
+  window._r=ranked;
+}
+const tc=s=>s.toLocaleLowerCase('tr-TR').replace(/(^|[\s.(\/-])(\p{L})/gu,(m,a,b)=>a+b.toLocaleUpperCase('tr-TR'));
+function addr(s,k){return `${tc(mah)} Mah. ${/Sokak$/.test(s.disp)?s.disp:tc(s.disp)} No: ${k[1]} Çarşamba/Samsun`;}
+function showSheet(x){
+  const sh=$('sheet');
+  if(!x){sh.hidden=true;document.body.style.paddingBottom='';return;}
+  const {s,k}=x,ll=k[2]+','+k[3],a=addr(s,k);
+  sh.innerHTML=`<div class="sin"><div class="shead"><div class="num">${esc(k[1])}</div><p class="adr">${esc(a)}</p><button type="button" class="x" data-close aria-label="Kapat">✕</button></div>
+  <div class="nav"><a class="btn y" href="yandexnavi://build_route_on_map?lat_to=${k[2]}&lon_to=${k[3]}">Yandex Navi</a><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving">Google</a><a class="btn a" href="https://maps.apple.com/?daddr=${ll}&dirflg=d">Apple</a></div>
+  <div class="extra"><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~${ll}&rtt=auto">Yandex Haritalar</a><a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${ll}">Haritada gör</a><button type="button" class="ghost" data-copy="${esc(a)}">Adresi kopyala</button></div></div>`;
+  sh.hidden=false;document.body.style.paddingBottom=sh.offsetHeight+16+'px';
+}
+let _no='';
+$('q').addEventListener('input',()=>{selNo=null;run();});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('q').blur();});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.copy){navigator.clipboard?.writeText(b.dataset.copy).then(()=>{b.textContent='Kopyalandı'},()=>{b.textContent='Kopyalanamadı'});return;}
+  if(b.hasAttribute('data-close')){selNo=null;showSheet(null);document.querySelectorAll('.nums .on').forEach(x=>x.classList.remove('on'));return;}
+  if(b.dataset.st!=null){selStreet=window._r[+b.dataset.st].s;selNo=null;draw(window._r,_no);return;}
+  if(b.dataset.no!=null){selNo=b.dataset.no;draw(window._r,_no);}
+});
+if(mah&&MAHS.includes(mah))setMah(mah);else{$('pick').hidden=false;drawPick();}
 }
 </script>
 </body>
