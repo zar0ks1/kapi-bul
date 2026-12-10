@@ -38,6 +38,7 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .sug:empty{display:none}
 .sug button{flex:none;min-height:36px;font-size:15px;background:#fff;color:var(--blue)}
 .sug .poi{background:#fff4e0;color:#7a3d00}
+.sug .gsrc{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;background:#e8f0fe;color:#1a56c4;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
 #map{flex:1;min-height:0;background:#eef1f5}
 .fab{position:absolute;right:10px;z-index:900;width:48px;height:48px;padding:0;border-radius:50%;background:var(--card);color:var(--blue);box-shadow:0 2px 8px #0004;font-size:22px}
 #loc{bottom:calc(16px + var(--sh,0px) + env(safe-area-inset-bottom))}
@@ -270,8 +271,9 @@ async function poiSearch(q){
   for(const v of osmSeen.values()){const fn=fold(v.n).replace(/\./g,' ');if(fq&&(fn.includes(fq)||(fq.split(' ').every(t=>fn.split(' ').includes(t))&&/BLOK/.test(fn)))&&!seen.has(up(v.n))){seen.add(up(v.n));list.unshift({n:v.n,c:v.c,osm:1});}}
   window._poi=list.slice(0,10);
   const el=$('poiS');if(!el)return;
-  if(!window._poi.length&&!document.querySelector('#sug button')){$('sug').innerHTML='';showTip('“'+esc(q)+'” bulunamadı. Yazımı kontrol et ya da haritada bak.');return;}
-  el.outerHTML=window._poi.map((x,i)=>'<button type="button" class="poi" data-p="'+i+'">● '+esc(tcp(x.n))+'</button>').join('');
+  const gq=encodeURIComponent(q+' Çarşamba Samsun');
+  const gl='<a class="gsrc" href="https://www.google.com/maps/search/?api=1&query='+gq+'">Google Haritalar\'da ara: '+esc(q)+'</a>';
+  el.outerHTML=window._poi.map((x,i)=>'<button type="button" class="poi" data-p="'+i+'">● '+esc(tcp(x.n))+'</button>').join('')+gl;
 }
 let justChose=false;
 $('q').addEventListener('focus',()=>{if(!justChose)setTimeout(()=>$('q').select(),0);});
