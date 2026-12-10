@@ -67,7 +67,7 @@ input{width:100%;font:inherit;font-size:18px;padding:11px 12px;border:0;border-r
 </div>
 <div style="position:relative;flex:1;display:flex;min-height:0">
   <div id="map" style="width:100%"></div>
-  <div class="tip" id="tip">Yakınlaştır, haritadaki <b>güncel kapı numarasını</b> bul ve o noktaya dokun.</div>
+  <div class="tip" id="tip">Yakınlaştır, <b>güncel kapı numarasını</b> bul, yanındaki turuncu halkaya dokun.</div>
   <button class="fab" id="loc" type="button" aria-label="Konumum">◎</button>
 </div>
 <div class="pick" id="pick" hidden>
@@ -91,7 +91,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return 
 function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[n];}
 
 /* harita */
-const map=L.map('map',{zoomControl:false,maxZoom:21,tap:true}).setView([41.2016,36.7357],15);
+const map=L.map('map',{zoomControl:false,maxZoom:21,tap:true,preferCanvas:true}).setView([41.2016,36.7357],15);
 L.control.zoom({position:'topright'}).addTo(map);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:21,attribution:'© OpenStreetMap'}).addTo(map);
 const wl=L.tileLayer.wms(WMS,{layers:'004_kentrehberi_yapi,008_kentrehberi_yol,002_kentrehberi_kapi',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,attribution:'Çarşamba Belediyesi'});
@@ -99,6 +99,13 @@ wl.wmsParams.width=wl.wmsParams.height=340; /* daha küçük resmi büyüterek g
 wl.addTo(map);
 const pin=L.circleMarker([0,0],{radius:11,color:'#fff',weight:3,fillColor:'#f08a00',fillOpacity:1});
 let me=null;
+const doors=L.layerGroup();let doorsFor=null;
+function drawDoors(){
+  if(!data)return;
+  if(doorsFor!==data){doors.clearLayers();for(const k of data.k){const m=L.circleMarker([k[1],k[2]],{radius:16,color:'#f08a00',weight:2,opacity:.9,fillColor:'#f08a00',fillOpacity:.12,bubblingMouseEvents:false});m.on('click',()=>choose(L.latLng(k[1],k[2]),true));doors.addLayer(m);}doorsFor=data;}
+  if(map.getZoom()>=18){if(!map.hasLayer(doors))doors.addTo(map);}else if(map.hasLayer(doors))map.removeLayer(doors);
+}
+map.on('zoomend',drawDoors);
 
 let mah=store.get('kb-mah'),data=null,streets=[];
 function drawPick(){const f=fold($('pq').value);$('plist').innerHTML=MAHS.filter(m=>!f||fold(m).includes(f)).map(m=>'<button type="button" data-m="'+esc(m)+'" class="'+(m===mah?'on':'')+'">'+esc(m)+'</button>').join('');}
@@ -127,6 +134,7 @@ function ready(fly){
   streets=[...by].map(([n,pts])=>({n,disp:/^\d+\.?$/.test(n)?n.replace(/\.$/,'')+'. Sokak':tc(n),f:fold(n.replace(/\.$/,'')),w:fold(n).split(' '),pts}));
   $('stat').textContent=streets.length+' sokak · haritadaki numaralar güncel';$('ref').hidden=false;$('q').disabled=false;
   if(fly&&data.k.length){map.fitBounds(L.latLngBounds(data.k.map(k=>[k[1],k[2]])),{maxZoom:17});}
+  drawDoors();
 }
 function score(q,s){if(s.f===q)return 100;if(s.f.startsWith(q))return 90;if(q.split(' ').every(t=>s.w.some(w=>w.startsWith(t))))return 80;if(s.f.includes(q))return 70;const L=q.length>=7?2:1;let b=99;for(const w of [s.f,...s.w])b=Math.min(b,lev(q,w),lev(q,w.slice(0,q.length)));return b<=L?60-b*10:-1;}
 $('q').addEventListener('input',()=>{
@@ -138,15 +146,15 @@ $('q').addEventListener('input',()=>{
 });
 function q0(){return fold($('q').value).replace(/\b(SOKAGI|SOKAK|SOK|SK|CADDESI|CADDE|CAD|CD)\b/g,'').trim();}
 $('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=window._sg[+b.dataset.i].s;$('q').blur();
-  const bb=L.latLngBounds(s.pts);map.fitBounds(bb.pad(0.15),{maxZoom:19});$('tip').hidden=false;$('tip').innerHTML='<b>'+esc(s.disp)+'</b> — yakınlaştır, güncel numarayı bul, kapıya dokun.';};
+  const bb=L.latLngBounds(s.pts);map.fitBounds(bb.pad(0.15),{maxZoom:19});$('tip').hidden=false;$('tip').innerHTML='<b>'+esc(s.disp)+'</b> — yakınlaştır, numarayı bul, turuncu halkaya dokun.';};
 
 /* dokun → en yakın kapı noktasına otur */
 map.on('click',e=>{
   let ll=e.latlng,snap=false;
-  if(data){let best=null,bd=9;for(const k of data.k){const d=map.distance(ll,[k[1],k[2]]);if(d<bd){bd=d;best=k;}}if(best){ll=L.latLng(best[1],best[2]);snap=true;}}
-  pin.setLatLng(ll).addTo(map);
-  sheet(ll,snap);
+  if(data){const p0=map.latLngToContainerPoint(ll);let best=null,bd=48;for(const k of data.k){const d=p0.distanceTo(map.latLngToContainerPoint([k[1],k[2]]));if(d<bd){bd=d;best=k;}}if(best){ll=L.latLng(best[1],best[2]);snap=true;}}
+  choose(ll,snap);
 });
+function choose(ll,snap){pin.setLatLng(ll).addTo(map).bringToFront();sheet(ll,snap);if(map.getZoom()<19)map.setView(ll,19);}
 function sheet(ll,snap){
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),p=lat+','+lon;
   $('sheet').innerHTML='<div class="sin"><div class="shead"><p><span class="adr">'+(mah?esc(tc(mah))+' Mah.':'Seçilen nokta')+'</span><br><span class="hint">'+(snap?'Kapı noktasına oturtuldu. Numarayı haritadan teyit et.':'Serbest nokta (kapı noktası değil).')+' '+p+'</span></p><button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
