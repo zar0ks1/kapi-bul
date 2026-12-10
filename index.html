@@ -2,9 +2,16 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Kapı Bul – Çarşamba</title>
 <meta name="theme-color" content="#1a4c9c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kapı Bul">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&display=swap">
 <style>
@@ -15,23 +22,23 @@
    LAYOUT: üst bar + harita + alt kutu */
 :root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0d1424);--card:light-dark(#fff,#16203a);--ink:light-dark(#101828,#e8edf7);--mut:light-dark(#5b6578,#9aa6bf);--blue:#1a4c9c;--line:light-dark(#d9dfea,#26324f);--acc:#f08a00;--soft:light-dark(#e8eefa,#1d2a4a)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;height:100dvh}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Barlow Semi Condensed",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 12px;border:0;border-radius:10px;font:inherit;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none;color:#fff;background:var(--blue)}
 button:focus-visible,.btn:focus-visible,input:focus{outline:3px solid var(--acc);outline-offset:1px}
-input{width:100%;font:inherit;font-size:18px;padding:11px 12px;border:0;border-radius:10px;background:var(--card);color:var(--ink)}
-.top{background:var(--blue);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;z-index:1000}
+input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-radius:10px;background:var(--card);color:var(--ink)}
+.top{background:var(--blue);color:#fff;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left));z-index:1000}
 .row{display:flex;gap:8px}
-.mbtn{flex:none;max-width:45%;background:#ffffff1f;border:2px solid #fff6;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st{font-size:12px;opacity:.85;margin-top:5px;display:flex;justify-content:space-between;gap:8px}
+.mbtn{flex:none;max-width:42%;min-height:42px;background:#ffffff1f;border:2px solid #fff6;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{display:none;font-size:12px;opacity:.85;margin-top:5px;display:flex;justify-content:space-between;gap:8px}
 .st button{min-height:24px;padding:0 8px;font-size:12px;background:#fff2}
 .sug{display:flex;gap:6px;overflow-x:auto;margin-top:6px;padding-bottom:2px}
 .sug:empty{display:none}
 .sug button{flex:none;min-height:36px;font-size:15px;background:#fff;color:var(--blue)}
 #map{flex:1;min-height:0;background:#dde3ea}
 .fab{position:absolute;right:10px;z-index:900;width:48px;height:48px;padding:0;border-radius:50%;background:var(--card);color:var(--blue);box-shadow:0 2px 8px #0004;font-size:22px}
-#loc{bottom:calc(20px + var(--sh,0px))}
+#loc{bottom:calc(16px + var(--sh,0px) + env(safe-area-inset-bottom))}
 .pick{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column}
 .pick[hidden]{display:none}
 .ph{padding:calc(10px + env(safe-area-inset-top)) 10px 10px;display:flex;gap:8px;border-bottom:1px solid var(--line)}
@@ -40,20 +47,24 @@ input{width:100%;font:inherit;font-size:18px;padding:11px 12px;border:0;border-r
 .plist button{justify-content:flex-start;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .plist button.on{background:var(--blue);color:#fff}
 .ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:1500;background:var(--card);border-top:3px solid var(--blue);box-shadow:0 -8px 24px #0003;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:1500;background:var(--card);border-top:3px solid var(--blue);box-shadow:0 -8px 24px #0003;padding:8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
 .sheet[hidden]{display:none}
 .sin{max-width:640px;margin:0 auto}
 .shead{display:flex;gap:10px;align-items:flex-start}
 .shead p{margin:0;flex:1}
-.adr{font-size:18px;font-weight:700;line-height:1.2}
-.hint{font-size:14px;color:var(--mut);margin-top:2px}
-.sno{display:inline-block;width:5.5em;font:inherit;font-size:18px;font-weight:700;padding:2px 6px;border:1.5px solid var(--acc);border-radius:6px;background:var(--bg);color:var(--ink)}
-.x{flex:none;min-height:38px;width:38px;padding:0;background:var(--soft);color:var(--ink)}
-.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.adr{font-size:16px;font-weight:700;line-height:1.25}
+.hint{font-size:12px;color:var(--mut)}
+.sno{display:inline-block;width:4.8em;font:inherit;font-size:16px;font-weight:700;padding:2px 6px;border:1.5px solid var(--acc);border-radius:6px;background:var(--bg);color:var(--ink)}
+.x{flex:none;min-height:34px;width:34px;padding:0;background:var(--soft);color:var(--ink)}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:6px;margin-top:6px}
+.nav .btn,.nav button{min-height:44px;font-size:15px;padding:0 4px}
+.more{background:var(--soft);color:var(--ink)}
 .y{background:#e5372b}.g{background:#1f8a4c}.a{background:#2b2f36}
-.extra{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.extra{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.extra[hidden]{display:none}
 .extra .btn,.extra button{min-height:38px;font-size:14px}
-.tip{position:absolute;left:10px;right:70px;top:10px;z-index:900;background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:14px;box-shadow:0 2px 8px #0003}
+.tip{position:absolute;left:8px;right:8px;top:8px;z-index:900;background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px #0003;transition:opacity .4s}
+.tip.fade{opacity:0;pointer-events:none}
 .tip[hidden]{display:none}
 </style>
 </head>
@@ -93,7 +104,6 @@ function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.
 
 /* harita */
 const map=L.map('map',{zoomControl:false,maxZoom:21,tap:true,preferCanvas:true}).setView([41.2016,36.7357],15);
-L.control.zoom({position:'topright'}).addTo(map);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:21,attribution:'© OpenStreetMap'}).addTo(map);
 const SLDH='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>002_kentrehberi_kapi</Name><UserStyle><FeatureTypeStyle><Rule>';
 const SLDT='</Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
@@ -119,6 +129,7 @@ function highlight(no,street){
 }
 const pin=L.circleMarker([0,0],{radius:11,color:'#fff',weight:3,fillColor:'#f08a00',fillOpacity:1});
 let me=null;
+let tipT=null;function showTip(h){const t=$('tip');t.innerHTML=h;t.hidden=false;t.classList.remove('fade');clearTimeout(tipT);tipT=setTimeout(()=>t.classList.add('fade'),4500);}
 const doors=L.layerGroup();let doorsFor=null,cur=null;
 const cand=()=>cur?cur.pts.map(p=>[cur.n,p[0],p[1],p[2]]):(data?data.k:[]);
 function drawDoors(){
@@ -149,7 +160,7 @@ async function setMah(m,force){
     data={t:Date.now(),k:j.features.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6),String(f.properties.kapi_no||'')])};
     const ks=Object.keys(localStorage).filter(x=>(x.startsWith('kb-p-')||x.startsWith('kb-p2-'))&&x!=='kb-p2-'+m);if(ks.length>3)ks.forEach(k=>localStorage.removeItem(k));
     store.set('kb-p2-'+m,data);ready(true);
-  }catch(e){$('stat').textContent='Sokak listesi indirilemedi; haritayı yine de kullanabilirsin.';$('ref').hidden=false;}
+  }catch(e){showTip('Sokak listesi indirilemedi (internet?). Haritayı yine de kullanabilirsin.');$('stat').textContent='';$('ref').hidden=false;}
 }
 function ready(fly){
   const by=new Map();for(const k of data.k){if(!by.has(k[0]))by.set(k[0],[]);by.get(k[0]).push([k[1],k[2],k[3]]);}
@@ -178,7 +189,7 @@ $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&window._sg&&window._sg
 $('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;go(window._sg[+b.dataset.i].s);};
 const area=L.circle([0,0],{radius:22,color:'#1a4c9c',weight:3,dashArray:'6 6',fill:false,interactive:false});
 function go(s){
-  $('q').blur();const {no}=parseQ();cur=s;drawDoors();lastNo=up(no);
+  $('q').blur();$('sug').innerHTML='';const {no}=parseQ();cur=s;drawDoors();lastNo=up(no);
   const raw=fold($('q').value);lastType=/\b(CADDESI|CADDE|CAD|CD)\b/.test(raw)?'Cad.':/\b(BULVARI|BLV|BUL)\b/.test(raw)?'Blv.':/\b(SOKAGI|SOKAK|SOK|SK)\b/.test(raw)?'Sk.':'';
   $('sheet').hidden=true;map.removeLayer(pin);
   map.removeLayer(area);highlight(no,s.n);
@@ -187,14 +198,14 @@ function go(s){
     let hit=s.pts.find(p=>up(p[2])===no)||null,exact=!!hit;
     if(!hit&&!isNaN(n))hit=[...s.pts].sort((a,b)=>Math.abs((parseInt(a[2],10)||1e6)-n)-Math.abs((parseInt(b[2],10)||1e6)-n))[0];
     if(hit){map.setView([hit[0],hit[1]],18);
-      $('tip').hidden=false;$('tip').innerHTML='<b>'+esc(s.disp)+' '+esc(no)+'</b> <b style="color:#f08a00">turuncu</b> işaretli (belediyenin güncel verisi). Turuncu yoksa bu numara bu sokakta kayıtlı değil; çevredeki numaralara bak.';drawDoors();return;}
+      showTip('<b>'+esc(s.disp)+' '+esc(no)+'</b> <b style="color:#f08a00">turuncu</b> işaretli (belediyenin güncel verisi). Turuncu yoksa bu numara bu sokakta kayıtlı değil; çevredeki numaralara bak.');drawDoors();return;}
   }
   map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
-  $('tip').hidden=false;$('tip').innerHTML='<b>'+esc(s.disp)+'</b> — numarayı bul, numaraya dokun. İpucu: "'+esc(s.disp.toLocaleLowerCase('tr-TR'))+' 12" gibi numarayla da yazabilirsin.';
+  showTip('<b>'+esc(s.disp)+'</b> — numarayı bul, numaraya dokun. İpucu: "'+esc(s.disp.toLocaleLowerCase('tr-TR'))+' 12" gibi numarayla da yazabilirsin.');
 }
 /* dokun → en yakın kapı noktasına otur */
 map.on('click',e=>{
-  if(map.getZoom()<19){map.setView(e.latlng,19);$('tip').hidden=false;$('tip').innerHTML='Şimdi kapının üstüne dokun.';return;}
+  if(map.getZoom()<19){map.setView(e.latlng,19);showTip('Şimdi kapının üstüne dokun.');return;}
   let ll=e.latlng,snap=false;
   if(data){const p0=map.latLngToContainerPoint(ll);let best=null,bd=20;for(const k of cand()){const d=p0.distanceTo(map.latLngToContainerPoint([k[1],k[2]]));if(d<bd){bd=d;best=k;}}if(best){ll=L.latLng(best[1],best[2]);snap=true;}}
   choose(ll,snap);
@@ -210,16 +221,18 @@ function sheet(ll,snap){
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),p=lat+','+lon;
   const st=streetLabel();
   $('sheet').innerHTML='<div class="sin"><div class="shead"><p><span class="adr">'+(mah?esc(tc(mah))+' Mah.':'')+(st?' '+esc(st):'')+' No: <input id="sno" class="sno" inputmode="text" autocomplete="off" value="'+esc(lastNo)+'" placeholder="?"></span><br><span class="hint">'+(lastNo?'Aradığın numara. ':'Haritada gördüğün numarayı yaz. ')+(snap?'Kapı noktasına oturtuldu.':'Tam dokunduğun nokta.')+'</span></p><button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
-  +'<div class="nav"><a class="btn y" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navi</a><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving">Google</a><a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a></div>'
-  +'<div class="extra"><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex Haritalar</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
+  +'<div class="nav"><a class="btn y" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navi</a><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving">Google</a><a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a><button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
+  +'<div class="extra" id="ex" hidden><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex Haritalar</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
   $('sheet').hidden=false;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');
   const full=()=>[(mah?tc(mah)+' Mah.':''),st,'No: '+($('sno').value.trim()||'?'),'Çarşamba/Samsun'].filter(Boolean).join(' ');
   $('sx').onclick=()=>{$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');};
   $('cp').onclick=ev=>{navigator.clipboard?.writeText(full()).then(()=>ev.target.textContent='Kopyalandı',()=>ev.target.textContent='Kopyalanamadı');};
+  $('mr').onclick=()=>{$('ex').hidden=!$('ex').hidden;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');};
   $('cpc').onclick=ev=>{navigator.clipboard?.writeText(p).then(()=>ev.target.textContent='Kopyalandı',()=>ev.target.textContent=p);};
   $('tip').hidden=true;
 }
 $('loc').onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(!me)me=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2a7bff',fillOpacity:1}).addTo(map);else me.setLatLng(ll);map.setView(ll,Math.max(map.getZoom(),18));},()=>{},{enableHighAccuracy:true,timeout:10000});};
+showTip($('tip').innerHTML);
 if(mah&&MAHS.includes(mah))setMah(mah);else{$('pick').hidden=false;drawPick();}
 }
 </script>
