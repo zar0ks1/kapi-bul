@@ -151,26 +151,13 @@ function highlight(no,street){
 }
 const pin=L.circleMarker([0,0],{radius:11,color:'#fff',weight:3,fillColor:'#f08a00',fillOpacity:1});
 let me=null;
-/* OpenStreetMap bina adları (ör. TOKİ "17. Blok"), © OpenStreetMap katkıcıları, ODbL */
-map.attributionControl.addAttribution('Bina adları © OpenStreetMap katkıcıları');
-const osmL=L.layerGroup().addTo(map);const osmSeen=new Map();const osmCells=new Set();let osmT=null;
-function osmLoad(bounds){
-  if(!bounds&&map.getZoom()<16)return;
-  const b=bounds||map.getBounds(),cs=0.01;const cells=[];
-  for(let la=Math.floor(b.getSouth()/cs);la<=Math.floor(b.getNorth()/cs);la++)for(let lo=Math.floor(b.getWest()/cs);lo<=Math.floor(b.getEast()/cs);lo++){const k=la+'_'+lo;if(!osmCells.has(k))cells.push([la,lo,k]);}
-  if(!cells.length||cells.length>(bounds?16:6))return;
-  for(const [la,lo,k] of cells){osmCells.add(k);
-    const bb=[la*cs,lo*cs,(la+1)*cs,(lo+1)*cs].map(v=>v.toFixed(4)).join(',');
-    const q='[out:json][timeout:20];(way["building"]["name"]('+bb+');relation["building"]["name"]('+bb+'););out center tags;';
-    fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q)).then(r=>r.json()).then(j=>{
-      for(const el of j.elements||[]){const c=el.center;const n=el.tags&&el.tags.name;if(!c||!n||osmSeen.has(el.id))continue;
-        osmSeen.set(el.id,{n,c:[c.lat,c.lon]});
-        L.marker([c.lat,c.lon],{icon:L.divIcon({className:'bl',html:'<span>'+esc(n)+'</span>',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(osmL);}
-      drawOsmVis();
-    }).catch(()=>{osmCells.delete(k);});}
-}
-function drawOsmVis(){const z=map.getZoom();const p=map.getPane('markerPane');if(p)p.style.display=z>=17?'':'none';}
-map.on('moveend',()=>{clearTimeout(osmT);osmT=setTimeout(osmLoad,400);drawOsmVis();});
+/* Sabit blok adları: Kirazlıkçay TOKİ Konutları (kaynak: © OpenStreetMap katkıcıları, ODbL; 10.12.2026 alındı) */
+map.attributionControl.addAttribution('Blok adları © OpenStreetMap katkıcıları');
+const BLOKS=[{"n": "TOKİ 10. Blok", "c": [41.182376, 36.716151]}, {"n": "TOKİ 11. Blok", "c": [41.181954, 36.715732]}, {"n": "TOKİ 4. Blok", "c": [41.180851, 36.714728]}, {"n": "TOKİ 6. Blok", "c": [41.181723, 36.715146]}, {"n": "TOKİ 23. Blok", "c": [41.180655, 36.716947]}, {"n": "TOKİ 3. Blok", "c": [41.180394, 36.714727]}, {"n": "TOKİ 24. Blok", "c": [41.181054, 36.716723]}, {"n": "TOKİ 2. Blok", "c": [41.179928, 36.714714]}, {"n": "TOKİ 7. Blok", "c": [41.182189, 36.715269]}, {"n": "TOKİ 21. Blok", "c": [41.179774, 36.716706]}, {"n": "TOKİ 13. Blok", "c": [41.181509, 36.7164]}, {"n": "TOKİ 1. Blok", "c": [41.179459, 36.714714]}, {"n": "TOKİ 8. Blok", "c": [41.182605, 36.715512]}, {"n": "TOKİ 20. Blok", "c": [41.179669, 36.716074]}, {"n": "TOKİ 14. Blok", "c": [41.181204, 36.715994]}, {"n": "TOKİ 22. Blok", "c": [41.180192, 36.717046]}, {"n": "TOKİ 19. Blok", "c": [41.17955, 36.715337]}, {"n": "TOKİ 15. Blok", "c": [41.181025, 36.715351]}, {"n": "TOKİ 18. Blok", "c": [41.180186, 36.716067]}, {"n": "TOKİ 17. Blok", "c": [41.180288, 36.715333]}, {"n": "TOKİ 5. Blok", "c": [41.181311, 36.714908]}, {"n": "TOKİ 16. Blok", "c": [41.180723, 36.716086]}, {"n": "TOKİ 12. Blok", "c": [41.181945, 36.716262]}, {"n": "TOKİ 9. Blok", "c": [41.18303, 36.715943]}];
+const osmL=L.layerGroup().addTo(map);const osmSeen=new Map();
+BLOKS.forEach((b,i)=>{osmSeen.set(i,b);L.marker(b.c,{icon:L.divIcon({className:'bl',html:'<span>'+esc(b.n.replace('TOKİ ',''))+'</span>',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(osmL);});
+function drawOsmVis(){const p=map.getPane('markerPane');if(p)p.style.display=map.getZoom()>=17?'':'none';}
+map.on('zoomend',drawOsmVis);drawOsmVis();
 /* karartma maskesi: mahalle ya da sokak dışı */
 map.createPane('mask');map.getPane('mask').style.zIndex=350;map.getPane('mask').style.pointerEvents='none';
 const mcv=L.DomUtil.create('canvas','',map.getPane('mask'));let maskMode=null,maskLines=null;
@@ -244,7 +231,6 @@ function ready(fly){
   $('stat').textContent=streets.length+' sokak · haritadaki numaralar güncel';$('ref').hidden=false;$('q').disabled=false;
   if(fly&&data.k.length){map.fitBounds(L.latLngBounds(data.k.map(k=>[k[1],k[2]])),{maxZoom:17});}
   drawDoors();maskMode=data.poly?'mah':null;maskLines=null;drawMask();
-  if(data.k.length)osmLoad(L.latLngBounds(data.k.map(k=>[k[1],k[2]])));
 }
 function score(q,s){if(s.f===q)return 100;if(s.f.startsWith(q))return 90;if(q.split(' ').every(t=>s.w.some(w=>w.startsWith(t))))return 80;if(s.f.includes(q))return 70;const L=q.length>=7?2:1;let b=99;for(const w of [s.f,...s.w])b=Math.min(b,lev(q,w),lev(q,w.slice(0,q.length)));return b<=L?60-b*10:-1;}
 function parseQ(){
