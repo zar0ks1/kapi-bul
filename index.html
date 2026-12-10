@@ -255,7 +255,7 @@ $('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datase
 function goPoi(x){$('q').blur();$('sug').innerHTML='';cur=null;maskMode=null;drawMask();highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tcp(x.n));}
 const area=L.circle([0,0],{radius:22,color:'#1a4c9c',weight:3,dashArray:'6 6',fill:false,interactive:false});
 function go(s){
-  $('q').blur();$('sug').innerHTML='';const {no}=parseQ();cur=s;drawDoors();lastNo=up(no);
+  $('q').blur();$('sug').innerHTML='';const {no}=parseQ();cur=s;drawDoors();lastNo=up(no);noUsed=false;
   const raw=fold($('q').value);lastType=/\b(CADDESI|CADDE|CAD|CD)\b/.test(raw)?'Cad.':/\b(BULVARI|BLV|BUL)\b/.test(raw)?'Blv.':/\b(SOKAGI|SOKAK|SOK|SK)\b/.test(raw)?'Sk.':'';
   $('sheet').hidden=true;map.removeLayer(pin);
   const typed=lastType;
@@ -288,7 +288,7 @@ let chooseSeq=0;
 async function choose(ll,snap){
   pin.setLatLng(ll).addTo(map).bringToFront();
   const pt=[ll.lat,ll.lng],my=++chooseSeq;
-  const info={mah:(data&&data.poly)?(inPoly(pt,data.poly)?mah:''):mah,street:'',bina:'',no:lastNo};
+  const info={mah:(data&&data.poly)?(inPoly(pt,data.poly)?mah:''):mah,street:'',bina:'',no:noUsed?'':lastNo};noUsed=true;
   if(snap&&cur)info.street=/^\d+\.?$/.test(cur.n)?cur.n.replace(/\.$/,'')+'. Sokak':tc(cur.n)+(lastType?' '+lastType:'');
   info.pending=!info.street;
   sheet(ll,snap,null,info);
@@ -303,7 +303,7 @@ async function choose(ll,snap){
   const keep=$('sno')?$('sno').value:info.no;info.no=keep;
   sheet(ll,snap,null,info);
 }
-let lastNo='',lastType='';
+let lastNo='',lastType='',noUsed=false;
 function streetLabel(){
   if(!cur)return '';
   if(/^\d+\.?$/.test(cur.n))return cur.n.replace(/\.$/,'')+'. Sokak';
@@ -314,7 +314,7 @@ function sheet(ll,snap,title,info){
   info=info||{mah,street:streetLabel(),bina:'',no:lastNo};
   const st=info.street;const mh=info.mah?tc(info.mah)+' Mah.':'';
   const head=title?'<span class="adr">'+esc(title)+'</span>':'<span class="adr">'+esc(mh)+(st?' '+esc(st):(info.pending?' <span class="hint">yol bulunuyor…</span>':''))+' No: <input id="sno" class="sno" inputmode="text" autocomplete="off" value="'+esc(info.no||'')+'" placeholder="?"></span>'
-    +'<br><span class="hint">'+[info.bina?esc(info.bina):'',info.no&&info.no===lastNo&&lastNo?'aradığın no; başka kapıysa düzelt':'haritadaki numarayı yaz',snap?'':'serbest nokta'].filter(Boolean).join(' · ')+'</span>';
+    +'<br><span class="hint">'+[info.bina?esc(info.bina):'',info.no&&info.no===lastNo&&lastNo?'aradığın no; başka kapıysa düzelt':'haritada gördüğün numarayı yaz',snap?'':'serbest nokta'].filter(Boolean).join(' · ')+'</span>';
   $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p><button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
   +'<div class="nav"><a class="btn y" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navi</a><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving">Google</a><a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a><button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
   +'<div class="extra" id="ex" hidden><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex Haritalar</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
