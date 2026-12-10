@@ -115,18 +115,18 @@ const xe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const LBL=(size,fill,halo,dy)=>'<TextSymbolizer><Label><ogc:PropertyName>kapi_no</ogc:PropertyName></Label><Font><CssParameter name="font-size">'+size+'</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX><AnchorPointY>'+(dy?0:0.5)+'</AnchorPointY></AnchorPoint><Displacement><DisplacementX>0</DisplacementX><DisplacementY>'+dy+'</DisplacementY></Displacement></PointPlacement></LabelPlacement><Halo><Radius>2.5</Radius><Fill><CssParameter name="fill">'+halo+'</CssParameter></Fill></Halo><Fill><CssParameter name="fill">'+fill+'</CssParameter></Fill></TextSymbolizer>';
 const DOT=(size,fill)=>'<PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name="fill">'+fill+'</CssParameter></Fill></Mark><Size>'+size+'</Size></Graphic></PointSymbolizer>';
 /* belediyenin güncel kapı katmanı, kendi büyük yazı stilimizle */
-L.tileLayer.wms(WMS,{layers:'004_kentrehberi_yapi,008_kentrehberi_yol',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,attribution:'Çarşamba Belediyesi'}).addTo(map);
+L.tileLayer.wms(WMS,{zIndex:2,layers:'004_kentrehberi_yapi,008_kentrehberi_yol',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,attribution:'Çarşamba Belediyesi'}).addTo(map);
 /* diğer mahallelerin numaraları: soluk gri, küçük */
-const ko=L.tileLayer.wms(WMS,{layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:17,SLD_BODY:SLDH+SLDT});
-const kl=L.tileLayer.wms(WMS,{layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:17,SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT}).addTo(map);
+const ko=L.tileLayer.wms(WMS,{zIndex:3,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:17,SLD_BODY:SLDH+SLDT});
+const kl=L.tileLayer.wms(WMS,{zIndex:4,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:17,SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT}).addTo(map);
 function kapiFor(m){ /* sadece seçili mahallenin güncel numaraları */
   const f=m?'<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>mahalle_adi</ogc:PropertyName><ogc:Literal>'+xe(m)+'</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>':'';
   kl.setParams({SLD_BODY:SLDH+f+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT});
-  if(m){ko.setParams({SLD_BODY:SLDH+'<ogc:Filter><ogc:PropertyIsNotEqualTo><ogc:PropertyName>mahalle_adi</ogc:PropertyName><ogc:Literal>'+xe(m)+'</ogc:Literal></ogc:PropertyIsNotEqualTo></ogc:Filter>'+DOT(5,'#8a94a6')+LBL(12,'#6b7487','#ffffff',4)+SLDT});if(!map.hasLayer(ko))ko.addTo(map);ko.bringToBack();}
+  if(m){ko.setParams({SLD_BODY:SLDH+'<ogc:Filter><ogc:PropertyIsNotEqualTo><ogc:PropertyName>mahalle_adi</ogc:PropertyName><ogc:Literal>'+xe(m)+'</ogc:Literal></ogc:PropertyIsNotEqualTo></ogc:Filter>'+DOT(5,'#8a94a6')+LBL(12,'#6b7487','#ffffff',4)+SLDT});if(!map.hasLayer(ko))ko.addTo(map);}
   else if(map.hasLayer(ko))map.removeLayer(ko);
 }
 /* aranan numara vurgusu (güncel veriden) */
-const hl=L.tileLayer.wms(WMS,{layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:14,SLD_BODY:SLDH+SLDT});
+const hl=L.tileLayer.wms(WMS,{zIndex:5,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:14,SLD_BODY:SLDH+SLDT});
 function highlight(no,street){
   if(!no){map.removeLayer(hl);return;}
   const P=n=>'<ogc:PropertyName>'+n+'</ogc:PropertyName>';
