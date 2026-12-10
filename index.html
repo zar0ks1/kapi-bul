@@ -94,9 +94,22 @@ function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.
 const map=L.map('map',{zoomControl:false,maxZoom:21,tap:true,preferCanvas:true}).setView([41.2016,36.7357],15);
 L.control.zoom({position:'topright'}).addTo(map);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:21,attribution:'© OpenStreetMap'}).addTo(map);
-const wl=L.tileLayer.wms(WMS,{layers:'004_kentrehberi_yapi,008_kentrehberi_yol,002_kentrehberi_kapi',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,attribution:'Çarşamba Belediyesi'});
-wl.wmsParams.width=wl.wmsParams.height=340; /* daha küçük resmi büyüterek göster: numaralar ~1.5x büyük */
-wl.addTo(map);
+const SLDH='<?xml version="1.0" encoding="UTF-8"?><StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>002_kentrehberi_kapi</Name><UserStyle><FeatureTypeStyle><Rule>';
+const SLDT='</Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
+const xe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const LBL=(size,fill,halo,dy)=>'<TextSymbolizer><Label><ogc:PropertyName>kapi_no</ogc:PropertyName></Label><Font><CssParameter name="font-family">SansSerif</CssParameter><CssParameter name="font-size">'+size+'</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX><AnchorPointY>'+(dy?0:0.5)+'</AnchorPointY></AnchorPoint><Displacement><DisplacementX>0</DisplacementX><DisplacementY>'+dy+'</DisplacementY></Displacement></PointPlacement></LabelPlacement><Halo><Radius>2.5</Radius><Fill><CssParameter name="fill">'+halo+'</CssParameter></Fill></Halo><Fill><CssParameter name="fill">'+fill+'</CssParameter></Fill><VendorOption name="spaceAround">0</VendorOption></TextSymbolizer>';
+const DOT=(size,fill)=>'<PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name="fill">'+fill+'</CssParameter></Fill><Stroke><CssParameter name="stroke">#ffffff</CssParameter><CssParameter name="stroke-width">2</CssParameter></Stroke></Mark><Size>'+size+'</Size></Graphic></PointSymbolizer>';
+/* belediyenin güncel kapı katmanı, kendi büyük yazı stilimizle */
+L.tileLayer.wms(WMS,{layers:'004_kentrehberi_yapi,008_kentrehberi_yol',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,attribution:'Çarşamba Belediyesi'}).addTo(map);
+L.tileLayer.wms(WMS,{layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:17,SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT}).addTo(map);
+/* aranan numara vurgusu (güncel veriden) */
+const hl=L.tileLayer.wms(WMS,{layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:14,SLD_BODY:SLDH+SLDT});
+function highlight(no){
+  if(!no){map.removeLayer(hl);return;}
+  const f='<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>kapi_no</ogc:PropertyName><ogc:Literal>'+xe(no)+'</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>';
+  hl.setParams({SLD_BODY:SLDH+f+DOT(38,'#f08a00')+LBL(17,'#ffffff','#f08a00',0)+SLDT});
+  if(!map.hasLayer(hl))hl.addTo(map);
+}
 const pin=L.circleMarker([0,0],{radius:11,color:'#fff',weight:3,fillColor:'#f08a00',fillOpacity:1});
 let me=null;
 const doors=L.layerGroup();let doorsFor=null;
@@ -156,13 +169,13 @@ $('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;go(window._
 const area=L.circle([0,0],{radius:22,color:'#1a4c9c',weight:3,dashArray:'6 6',fill:false,interactive:false});
 function go(s){
   $('q').blur();const {no}=parseQ();
-  map.removeLayer(area);
+  map.removeLayer(area);highlight(no);
   if(no){
     const n=parseInt(no,10);
     let hit=s.pts.find(p=>up(p[2])===no)||null,exact=!!hit;
     if(!hit&&!isNaN(n))hit=[...s.pts].sort((a,b)=>Math.abs((parseInt(a[2],10)||1e6)-n)-Math.abs((parseInt(b[2],10)||1e6)-n))[0];
-    if(hit){map.setView([hit[0],hit[1]],20);area.setLatLng([hit[0],hit[1]]).addTo(map);
-      $('tip').hidden=false;$('tip').innerHTML='<b>'+esc(s.disp)+' '+esc(no)+'</b> bu dairenin içinde ya da hemen yanında olmalı. Haritadaki <b>güncel '+esc(no)+'</b> yazısını bul, turuncu halkasına dokun.';drawDoors();return;}
+    if(hit){map.setView([hit[0],hit[1]],18);
+      $('tip').hidden=false;$('tip').innerHTML='Güncel numarası <b>'+esc(no)+'</b> olan kapılar <b style="color:#f08a00">turuncu</b> işaretlendi. '+esc(s.disp)+' üzerindekine dokun.';drawDoors();return;}
   }
   map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
   $('tip').hidden=false;$('tip').innerHTML='<b>'+esc(s.disp)+'</b> — numarayı bul, turuncu halkaya dokun. İpucu: "'+esc(s.disp.toLocaleLowerCase('tr-TR'))+' 12" gibi numarayla da yazabilirsin.';
