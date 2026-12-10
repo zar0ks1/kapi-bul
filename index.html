@@ -127,17 +127,21 @@ function kapiFor(m){ /* sadece seçili mahallenin güncel numaraları */
 }
 /* aranan numara vurgusu (güncel veriden) */
 const hl=L.tileLayer.wms(WMS,{zIndex:5,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:14,SLD_BODY:SLDH+SLDT});
+const hl2=L.tileLayer.wms(WMS,{zIndex:6,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:14,SLD_BODY:SLDH+SLDT});
 function highlight(no,street){
-  if(!no){map.removeLayer(hl);return;}
+  if(!no){map.removeLayer(hl);map.removeLayer(hl2);return;}
   const P=n=>'<ogc:PropertyName>'+n+'</ogc:PropertyName>';
   const eq=(n,v)=>'<ogc:PropertyIsEqualTo>'+P(n)+'<ogc:Literal>'+xe(v)+'</ogc:Literal></ogc:PropertyIsEqualTo>';
-  let c=eq('kapi_no',no);
+  let c=eq('kapi_no',no),c2=eq('eski_kapi_no',no),yf='';
   if(street){const b=street.replace(/\.$/,'').slice(0,14).trim();
     const y=/^\d+$/.test(b)?'<ogc:Or>'+eq('yol_adi',b)+eq('yol_adi',b+'.')+'</ogc:Or>':'<ogc:PropertyIsLike wildCard="*" singleChar="?" escape="!">'+P('yol_adi')+'<ogc:Literal>*'+xe(b)+'*</ogc:Literal></ogc:PropertyIsLike>';
-    c='<ogc:And>'+c+y+'</ogc:And>';}
+    yf=y;c='<ogc:And>'+c+y+'</ogc:And>';c2='<ogc:And>'+c2+y+'</ogc:And>';}
   const lab='<TextSymbolizer><Label>'+P('kapi_no')+'</Label><Font><CssParameter name="font-size">17</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX><AnchorPointY>0.5</AnchorPointY></AnchorPoint></PointPlacement></LabelPlacement><Fill><CssParameter name="fill">#ffffff</CssParameter></Fill></TextSymbolizer>';
   hl.setParams({SLD_BODY:SLDH+'<ogc:Filter>'+c+'</ogc:Filter>'+DOT(40,'#f08a00')+lab+SLDT});
   if(!map.hasLayer(hl))hl.addTo(map);
+  /* mor: eski numarası aranan numara olan kapı; üstünde güncel numarası yazar */
+  hl2.setParams({SLD_BODY:SLDH+'<ogc:Filter>'+c2+'</ogc:Filter>'+DOT(40,'#7b2cbf')+lab+SLDT});
+  if(!map.hasLayer(hl2))hl2.addTo(map);
 }
 const pin=L.circleMarker([0,0],{radius:11,color:'#fff',weight:3,fillColor:'#f08a00',fillOpacity:1});
 let me=null;
@@ -173,7 +177,7 @@ async function streetLines(s){
     return {lines,ty};
   }catch(e){return {lines:[],ty:''};}
 }
-let tipT=null;function showTip(h){const t=$('tip');t.innerHTML=h;t.hidden=false;t.classList.remove('fade');clearTimeout(tipT);tipT=setTimeout(()=>t.classList.add('fade'),4500);}
+let tipT=null;function showTip(h,ms){const t=$('tip');t.innerHTML=h;t.hidden=false;t.classList.remove('fade');clearTimeout(tipT);tipT=setTimeout(()=>t.classList.add('fade'),ms||4500);}
 const doors=L.layerGroup();let doorsFor=null,cur=null;
 const cand=()=>cur?cur.pts.map(p=>[cur.n,p[0],p[1],p[2]]):(data?data.k:[]);
 function drawDoors(){
@@ -270,7 +274,7 @@ function go(s){
     let hit=s.pts.find(p=>up(p[2])===no)||null,exact=!!hit;
     if(!hit&&!isNaN(n))hit=[...s.pts].sort((a,b)=>Math.abs((parseInt(a[2],10)||1e6)-n)-Math.abs((parseInt(b[2],10)||1e6)-n))[0];
     if(hit){map.setView([hit[0],hit[1]],18);
-      showTip('<b>'+esc(s.disp)+' '+esc(no)+'</b> <b style="color:#f08a00">turuncu</b> işaretli (belediyenin güncel verisi). Turuncu yoksa bu numara bu sokakta kayıtlı değil; çevredeki numaralara bak.');drawDoors();return;}
+      showTip('<b style="color:#f08a00">●</b> Turuncu: şu an numarası <b>'+esc(no)+'</b> olan kapı. <b style="color:#7b2cbf">●</b> Mor: eski numarası <b>'+esc(no)+'</b> olan kapı (üstünde yeni numarası). İkisi de çıkarsa paket eski adresle yazılmış olabilir; emin değilsen alıcıyı ara.',9000);drawDoors();return;}
   }
   map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
   showTip('<b>'+esc(s.disp)+'</b> — numarayı bul, numaraya dokun. İpucu: "'+esc(s.disp.toLocaleLowerCase('tr-TR'))+' 12" gibi numarayla da yazabilirsin.');
@@ -316,7 +320,7 @@ function sheet(ll,snap,title,info){
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),p=lat+','+lon;
   info=info||{mah,street:streetLabel(),bina:'',no:lastNo};
   const st=info.street;const mh=info.mah?tc(info.mah)+' Mah.':'';
-  const head=title?'<span class="adr">'+esc(title)+'</span>':'<span class="adr">'+esc(mh)+(st?' '+esc(st):(info.pending?' <span class="hint">yol bulunuyor…</span>':''))+(info.no?' No: '+esc(info.no):'')+'</span>'
+  const head=title?'<span class="adr">'+esc(title)+'</span>':'<span class="adr">'+esc(mh)+(st?' '+esc(st):(info.pending?' <span class="hint">yol bulunuyor…</span>':''))+(info.no?' No: '+esc(info.no):'')+'</span>'+(info.no?' <span class="hint">(paketteki no)</span>':'')
     +(info.bina?'<br><span class="hint">'+esc(info.bina)+'</span>':'');
   $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p><button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
   +'<div class="nav"><a class="btn y" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navi</a><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving">Google</a><a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a><button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
