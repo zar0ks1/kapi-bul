@@ -94,7 +94,7 @@ function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.
 const map=L.map('map',{zoomControl:false,maxZoom:21,tap:true}).setView([41.2016,36.7357],15);
 L.control.zoom({position:'topright'}).addTo(map);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:21,attribution:'© OpenStreetMap'}).addTo(map);
-L.tileLayer.wms(WMS,{layers:'004_kentrehberi_yapi,008_kentrehberi_yol,002_kentrehberi_kapi',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,attribution:'Çarşamba Belediyesi'}).addTo(map);
+L.tileLayer.wms(WMS,{layers:'004_kentrehberi_yapi,008_kentrehberi_yol,002_kentrehberi_kapi',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,format_options:'dpi:200',attribution:'Çarşamba Belediyesi'}).addTo(map);
 const pin=L.circleMarker([0,0],{radius:11,color:'#fff',weight:3,fillColor:'#f08a00',fillOpacity:1});
 let me=null;
 
