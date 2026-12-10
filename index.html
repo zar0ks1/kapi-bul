@@ -227,8 +227,11 @@ function parseQ(){
   t=t.replace(/\bNO\b/g,' ').replace(/\b(SOKAGI|SOKAK|SOK|SK|CADDESI|CADDE|CAD|CD|BULVARI|BLV|BUL|YOLU)\b/g,' ').replace(/(^|\s)[\/-]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
   return{st:t,no};
 }
+let noT=null;
 $('q').addEventListener('input',()=>{
-  const {st}=parseQ();
+  const {st,no}=parseQ();
+  if(cur&&st&&score(st,cur)>=90){$('sug').innerHTML='';clearTimeout(noT);if(up(no)!==lastNoQ)noT=setTimeout(()=>{$('sheet').hidden=true;map.removeLayer(pin);goNo(cur,no,false);},400);return;}
+  if(cur&&(!st||score(st,cur)<90)){cur=null;highlight('');lastNoQ=null;maskMode=data&&data.poly?'mah':null;maskLines=null;drawMask();drawDoors();}
   if(!st){$('sug').innerHTML='';return;}
   const r=streets.map(s=>({s,sc:score(st,s)})).filter(x=>x.sc>=0).sort((a,b)=>b.sc-a.sc).slice(0,8);
   window._sg=r;
@@ -255,29 +258,39 @@ async function poiSearch(q){
   if(!window._poi.length&&!document.querySelector('#sug button')){$('sug').innerHTML='';showTip('“'+esc(q)+'” bulunamadı. Yazımı kontrol et ya da haritada bak.');return;}
   el.outerHTML=window._poi.map((x,i)=>'<button type="button" class="poi" data-p="'+i+'">● '+esc(tcp(x.n))+'</button>').join('');
 }
-$('q').addEventListener('focus',()=>{$('q').select();});
+let justChose=false;
+$('q').addEventListener('focus',()=>{if(!justChose)setTimeout(()=>$('q').select(),0);});
 $('q').addEventListener('blur',()=>{setTimeout(()=>{window.scrollTo(0,0);map.invalidateSize();},120);});
 window.addEventListener('resize',()=>{window.scrollTo(0,0);});
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&window._sg&&window._sg.length){go(window._sg[0].s);}});
-$('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p!=null){goPoi(window._poi[+b.dataset.p]);return;}go(window._sg[+b.dataset.i].s);};
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){if(cur){$('q').blur();}else if(window._sg&&window._sg.length){go(window._sg[0].s,true);}}});
+$('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p!=null){goPoi(window._poi[+b.dataset.p]);return;}go(window._sg[+b.dataset.i].s,true);};
 function goPoi(x){$('q').blur();$('sug').innerHTML='';cur=null;maskMode=null;drawMask();highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tcp(x.n));}
 const area=L.circle([0,0],{radius:22,color:'#1a4c9c',weight:3,dashArray:'6 6',fill:false,interactive:false});
-function go(s){
-  $('q').blur();$('sug').innerHTML='';const {no}=parseQ();cur=s;drawDoors();lastNo=up(no);noUsed=false;
+function go(s,fromChip){
+  $('sug').innerHTML='';const {no}=parseQ();cur=s;drawDoors();
   const raw=fold($('q').value);lastType=/\b(CADDESI|CADDE|CAD|CD)\b/.test(raw)?'Cad.':/\b(BULVARI|BLV|BUL)\b/.test(raw)?'Blv.':/\b(SOKAGI|SOKAK|SOK|SK)\b/.test(raw)?'Sk.':'';
   $('sheet').hidden=true;map.removeLayer(pin);
   const typed=lastType;
-  streetLines(s).then(({lines,ty})=>{if(cur!==s)return;if(lines.length){maskLines=lines;maskMode='yol';}else{maskMode=data.poly?'mah':null;}if(!typed&&TY[ty])lastType=TY[ty];drawMask();});
-  map.removeLayer(area);highlight(no,s.n);
+  const lbl=()=>/Sokak$/.test(s.disp)?s.disp:s.disp+(lastType?' '+lastType:'');
+  if(fromChip){justChose=true;setTimeout(()=>justChose=false,400);$('q').value=lbl()+' '+(no||'');$('q').focus();const L2=$('q').value.length;try{$('q').setSelectionRange(L2,L2);}catch(e){}}
+  const before=$('q').value;
+  streetLines(s).then(({lines,ty})=>{if(cur!==s)return;if(lines.length){maskLines=lines;maskMode='yol';}else{maskMode=data.poly?'mah':null;}
+    if(!typed&&TY[ty]){lastType=TY[ty];if(fromChip&&$('q').value===before){$('q').value=lbl()+' '+(no||'');}}drawMask();});
+  map.removeLayer(area);
+  goNo(s,no,true);
+}
+let lastNoQ=null;
+function goNo(s,no,first){
+  lastNo=up(no||'');noUsed=false;lastNoQ=lastNo;highlight(lastNo,s.n);
   if(no){
     const n=parseInt(no,10);
-    let hit=s.pts.find(p=>up(p[2])===no)||null,exact=!!hit;
+    let hit=s.pts.find(p=>up(p[2])===lastNo)||null;
     if(!hit&&!isNaN(n))hit=[...s.pts].sort((a,b)=>Math.abs((parseInt(a[2],10)||1e6)-n)-Math.abs((parseInt(b[2],10)||1e6)-n))[0];
     if(hit){map.setView([hit[0],hit[1]],18);
-      showTip('<b style="color:#f08a00">●</b> Turuncu: şu an numarası <b>'+esc(no)+'</b> olan kapı. <b style="color:#7b2cbf">●</b> Mor: eski numarası <b>'+esc(no)+'</b> olan kapı (üstünde yeni numarası). İkisi de çıkarsa paket eski adresle yazılmış olabilir; emin değilsen alıcıyı ara.',9000);drawDoors();return;}
+      showTip('<b style="color:#f08a00">●</b> Turuncu: şu an numarası <b>'+esc(lastNo)+'</b> olan kapı. <b style="color:#7b2cbf">●</b> Mor: eski numarası <b>'+esc(lastNo)+'</b> olan kapı (üstünde yeni numarası). İkisi de çıkarsa paket eski adresle yazılmış olabilir; emin değilsen alıcıyı ara.',9000);drawDoors();return;}
   }
-  map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
-  showTip('<b>'+esc(s.disp)+'</b> — numarayı bul, numaraya dokun. İpucu: "'+esc(s.disp.toLocaleLowerCase('tr-TR'))+' 12" gibi numarayla da yazabilirsin.');
+  if(first){map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
+    showTip('<b>'+esc(s.disp)+'</b> seçildi. Şimdi bina numarasını yaz.');}
 }
 /* dokun → en yakın kapı noktasına otur */
 map.on('click',e=>{
