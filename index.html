@@ -108,7 +108,7 @@ function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.
 
 /* harita */
 const map=L.map('map',{zoomControl:false,maxZoom:21,tap:true,preferCanvas:true}).setView([41.2016,36.7357],15);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxNativeZoom:20,maxZoom:21,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:21,attribution:'Esri, HERE, Garmin, © OpenStreetMap'}).addTo(map);
 const SLDH='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>002_kentrehberi_kapi</Name><UserStyle><FeatureTypeStyle><Rule>';
 const SLDT='</Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
 const xe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
