@@ -38,7 +38,7 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .sug:empty{display:none}
 .sug button{flex:none;min-height:36px;font-size:15px;background:#fff;color:var(--blue)}
 .sug .poi{background:#fff4e0;color:#7a3d00}
-#map{flex:1;min-height:0;background:#dde3ea}
+#map{flex:1;min-height:0;background:#eef1f5}
 .fab{position:absolute;right:10px;z-index:900;width:48px;height:48px;padding:0;border-radius:50%;background:var(--card);color:var(--blue);box-shadow:0 2px 8px #0004;font-size:22px}
 #loc{bottom:calc(16px + var(--sh,0px) + env(safe-area-inset-bottom))}
 .pick{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column}
@@ -108,7 +108,7 @@ function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.
 
 /* harita */
 const map=L.map('map',{zoomControl:false,maxZoom:21,tap:true,preferCanvas:true}).setView([41.2016,36.7357],15);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:21,attribution:'Esri, HERE, Garmin, © OpenStreetMap'}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:17,attribution:'Esri, HERE, Garmin, © OpenStreetMap'}).addTo(map);
 const SLDH='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>002_kentrehberi_kapi</Name><UserStyle><FeatureTypeStyle><Rule>';
 const SLDT='</Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
 const xe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
