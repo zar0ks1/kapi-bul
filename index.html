@@ -31,6 +31,7 @@ button:focus-visible,.btn:focus-visible,input:focus{outline:3px solid var(--acc)
 input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-radius:10px;background:var(--card);color:var(--ink)}
 .top{background:var(--blue);color:#fff;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left));z-index:1000}
 .row{display:flex;gap:8px}
+.ovb{flex:none;width:46px;min-height:42px;padding:0;background:#ffffff1f;border:2px solid #fff6}
 .mbtn{flex:none;max-width:42%;min-height:42px;background:#ffffff1f;border:2px solid #fff6;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st{display:none}
 .st button{min-height:24px;padding:0 8px;font-size:12px;background:#fff2}
@@ -78,6 +79,7 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
   <div class="row">
     <button class="mbtn" id="mbtn" type="button">Mahalle seç ▾</button>
     <input id="q" placeholder="Sokak ve no, ya da yer adı" autocomplete="off" enterkeyhint="search" disabled>
+    <button class="ovb" id="ovb" type="button" aria-label="Genel görünüm: seçimleri temizle, mahalleleri göster" title="Genel görünüm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 3 5.5v15L9 18l6 2.5 6-2.5v-15L15 5.5 9 3z"/><path d="M9 3v15M15 5.5v15"/></svg></button>
   </div>
   <div class="sug" id="sug"></div>
   <div class="st"><span id="stat">Mahalleyi seç.</span><button type="button" id="ref" hidden>Yenile</button></div>
@@ -159,6 +161,27 @@ const osmL=L.layerGroup().addTo(map);const osmSeen=new Map();
 BLOKS.forEach((b,i)=>{osmSeen.set(i,b);L.marker(b.c,{icon:L.divIcon({className:'bl',html:'<span>'+esc(b.n.replace('TOKİ ',''))+'</span>',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(osmL);});
 function drawOsmVis(){const p=map.getPane('markerPane');if(p)p.style.display=map.getZoom()>=17?'':'none';}
 map.on('zoomend',drawOsmVis);drawOsmVis();
+/* mahalle sınırları ve adları (uzak zoom) */
+L.tileLayer.wms(WMS,{zIndex:7,layers:'015_geomahalle',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:15,minZoom:10,
+ SLD_BODY:'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>015_geomahalle</Name><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Stroke><CssParameter name="stroke">#f08a00</CssParameter><CssParameter name="stroke-width">2</CssParameter></Stroke></PolygonSymbolizer><TextSymbolizer><Label><ogc:PropertyName>adi_numarasi</ogc:PropertyName></Label><Font><CssParameter name="font-family">SansSerif</CssParameter><CssParameter name="font-size">15</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><Halo><Radius>3</Radius><Fill><CssParameter name="fill">#ffffff</CssParameter></Fill></Halo><Fill><CssParameter name="fill">#0b3d91</CssParameter></Fill><VendorOption name="goodnessOfFit">0.2</VendorOption><VendorOption name="autoWrap">90</VendorOption></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>'}).addTo(map);
+let allMah=null;
+async function loadAllMah(){
+  if(allMah)return allMah;
+  try{const c=JSON.parse(localStorage.getItem('kb-allmah')||'null');if(c){allMah=c;return allMah;}}catch(e){}
+  try{const r=await fetch(API2+'collection=public.ykr_mahalle&limit=300');const j=await r.json();
+    allMah=j.features.filter(f=>f.geometry&&f.properties.adi).map(f=>({n:f.properties.adi,p:f.geometry.coordinates.map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(5),+c[0].toFixed(5)])))}));
+    try{localStorage.setItem('kb-allmah',JSON.stringify(allMah));}catch(e){}}catch(e){allMah=null;}
+  return allMah;
+}
+function overview(){
+  cur=null;highlight('');lastNoQ=null;lastNo='';$('q').value='';$('sug').innerHTML='';
+  $('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');
+  maskMode=null;maskLines=null;if(typeof drawMask==='function')drawMask();drawDoors&&drawDoors();
+  map.fitBounds([[41.12,36.58],[41.34,36.90]]);
+  showTip('Genel görünüm. Bir mahallenin üstüne dokununca o mahalle seçilir.',6000);
+  loadAllMah();
+}
+$('ovb').onclick=overview;
 /* karartma maskesi: mahalle ya da sokak dışı */
 map.createPane('mask');map.getPane('mask').style.zIndex=350;map.getPane('mask').style.pointerEvents='none';
 const mcv=L.DomUtil.create('canvas','',map.getPane('mask'));let maskMode=null,maskLines=null;
@@ -310,7 +333,9 @@ function goNo(s,no,first){
     showTip('<b>'+esc(s.disp)+'</b> seçildi. Şimdi bina numarasını yaz.');}
 }
 /* dokun → en yakın kapı noktasına otur */
-map.on('click',e=>{
+map.on('click',async e=>{
+  if(map.getZoom()<=15){const all=await loadAllMah();const pt=[e.latlng.lat,e.latlng.lng];const hit=all&&all.find(m=>inPoly(pt,m.p));
+    if(hit&&MAHS.includes(hit.n)){setMah(hit.n);return;}}
   if(map.getZoom()<19){map.setView(e.latlng,19);showTip('Şimdi kapının üstüne dokun.');return;}
   let ll=e.latlng,snap=false;
   if(data){const p0=map.latLngToContainerPoint(ll);let best=null,bd=20;for(const k of cand()){const d=p0.distanceTo(map.latLngToContainerPoint([k[1],k[2]]));if(d<bd){bd=d;best=k;}}if(best){ll=L.latLng(best[1],best[2]);snap=true;}}
