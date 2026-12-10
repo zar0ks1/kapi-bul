@@ -182,11 +182,12 @@ function go(s){
 }
 /* dokun → en yakın kapı noktasına otur */
 map.on('click',e=>{
+  if(map.getZoom()<19){map.setView(e.latlng,19);$('tip').hidden=false;$('tip').innerHTML='Şimdi kapının üstüne dokun.';return;}
   let ll=e.latlng,snap=false;
   if(data){const p0=map.latLngToContainerPoint(ll);let best=null,bd=48;for(const k of data.k){const d=p0.distanceTo(map.latLngToContainerPoint([k[1],k[2]]));if(d<bd){bd=d;best=k;}}if(best){ll=L.latLng(best[1],best[2]);snap=true;}}
   choose(ll,snap);
 });
-function choose(ll,snap){pin.setLatLng(ll).addTo(map).bringToFront();sheet(ll,snap);if(map.getZoom()<19)map.setView(ll,19);}
+function choose(ll,snap){pin.setLatLng(ll).addTo(map).bringToFront();sheet(ll,snap);}
 function sheet(ll,snap){
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),p=lat+','+lon;
   $('sheet').innerHTML='<div class="sin"><div class="shead"><p><span class="adr">'+(mah?esc(tc(mah))+' Mah.':'Seçilen nokta')+'</span><br><span class="hint">'+(snap?'Kapı noktasına oturtuldu. Numarayı haritadan teyit et.':'Serbest nokta (kapı noktası değil).')+' '+p+'</span></p><button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
