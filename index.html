@@ -87,6 +87,7 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 <div class="pick" id="pick" hidden>
   <div class="ph"><input id="pq" placeholder="Mahalle ara…" autocomplete="off"><button type="button" class="ghost" id="ref2">Yenile</button><button type="button" class="ghost" id="pclose">Kapat</button></div>
   <div class="plist" id="plist"></div>
+  <p id="arsiv" style="margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut);border-top:1px solid var(--line)"></p>
 </div>
 <div class="sheet" id="sheet" hidden></div>
 
@@ -350,7 +351,15 @@ function sheet(ll,snap,title,info){
   $('tip').hidden=true;
 }
 $('loc').onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(!me)me=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2a7bff',fillOpacity:1}).addTo(map);else me.setLatLng(ll);map.setView(ll,Math.max(map.getZoom(),18));},()=>{},{enableHighAccuracy:true,timeout:10000});};
+/* çevrimdışı arşiv */
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+async function arsiv(){try{const e=await navigator.storage.estimate();$('arsiv').textContent='Telefondaki arşiv: '+(e.usage/1048576).toFixed(0)+' MB';}catch(e){$('arsiv').textContent='';}}
+window.addEventListener('offline',()=>showTip('İnternet yok: daha önce baktığın yerler telefondaki arşivden gösteriliyor.',8000));
+window.addEventListener('online',()=>showTip('İnternet geldi: güncel veriye dönüldü.'));
+$('mbtn').addEventListener('click',arsiv);
 showTip($('tip').innerHTML);
+if(!navigator.onLine)showTip('İnternet yok: daha önce baktığın yerler telefondaki arşivden gösteriliyor.',8000);
 if(mah&&MAHS.includes(mah))setMah(mah);else{$('pick').hidden=false;drawPick();}
 }
 </script>
