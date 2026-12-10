@@ -47,6 +47,7 @@ input{width:100%;font:inherit;font-size:18px;padding:11px 12px;border:0;border-r
 .shead p{margin:0;flex:1}
 .adr{font-size:18px;font-weight:700;line-height:1.2}
 .hint{font-size:14px;color:var(--mut);margin-top:2px}
+.sno{display:inline-block;width:5.5em;font:inherit;font-size:18px;font-weight:700;padding:2px 6px;border:1.5px solid var(--acc);border-radius:6px;background:var(--bg);color:var(--ink)}
 .x{flex:none;min-height:38px;width:38px;padding:0;background:var(--soft);color:var(--ink)}
 .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .y{background:#e5372b}.g{background:#1f8a4c}.a{background:#2b2f36}
@@ -172,11 +173,14 @@ $('q').addEventListener('input',()=>{
   window._sg=r;
   $('sug').innerHTML=r.length?r.map((x,i)=>'<button type="button" data-i="'+i+'">'+esc(x.s.disp)+'</button>').join(''):'<span style="font-size:14px;opacity:.9">Bu mahallede bulunamadı — haritada bak.</span>';
 });
+$('q').addEventListener('focus',()=>{$('q').select();});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&window._sg&&window._sg.length){go(window._sg[0].s);}});
 $('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;go(window._sg[+b.dataset.i].s);};
 const area=L.circle([0,0],{radius:22,color:'#1a4c9c',weight:3,dashArray:'6 6',fill:false,interactive:false});
 function go(s){
-  $('q').blur();const {no}=parseQ();cur=s;drawDoors();
+  $('q').blur();const {no}=parseQ();cur=s;drawDoors();lastNo=up(no);
+  const raw=fold($('q').value);lastType=/\b(CADDESI|CADDE|CAD|CD)\b/.test(raw)?'Cad.':/\b(BULVARI|BLV|BUL)\b/.test(raw)?'Blv.':/\b(SOKAGI|SOKAK|SOK|SK)\b/.test(raw)?'Sk.':'';
+  $('sheet').hidden=true;map.removeLayer(pin);
   map.removeLayer(area);highlight(no,s.n);
   if(no){
     const n=parseInt(no,10);
@@ -196,14 +200,23 @@ map.on('click',e=>{
   choose(ll,snap);
 });
 function choose(ll,snap){pin.setLatLng(ll).addTo(map).bringToFront();sheet(ll,snap);}
+let lastNo='',lastType='';
+function streetLabel(){
+  if(!cur)return '';
+  if(/^\d+\.?$/.test(cur.n))return cur.n.replace(/\.$/,'')+'. Sokak';
+  return tc(cur.n)+(lastType?' '+lastType:'');
+}
 function sheet(ll,snap){
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),p=lat+','+lon;
-  $('sheet').innerHTML='<div class="sin"><div class="shead"><p><span class="adr">'+(mah?esc(tc(mah))+' Mah.':'Seçilen nokta')+'</span><br><span class="hint">'+(snap?'Kapı noktasına oturtuldu. Numarayı haritadan teyit et.':'Tam dokunduğun nokta (yakında kayıtlı halka yok).')+' '+p+'</span></p><button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
+  const st=streetLabel();
+  $('sheet').innerHTML='<div class="sin"><div class="shead"><p><span class="adr">'+(mah?esc(tc(mah))+' Mah.':'')+(st?' '+esc(st):'')+' No: <input id="sno" class="sno" inputmode="text" autocomplete="off" value="'+esc(lastNo)+'" placeholder="?"></span><br><span class="hint">'+(lastNo?'Aradığın numara. ':'Haritada gördüğün numarayı yaz. ')+(snap?'Kapı noktasına oturtuldu.':'Tam dokunduğun nokta.')+'</span></p><button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
   +'<div class="nav"><a class="btn y" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navi</a><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving">Google</a><a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a></div>'
-  +'<div class="extra"><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex Haritalar</a><button type="button" class="ghost" id="cp">Koordinatı kopyala</button></div></div>';
+  +'<div class="extra"><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex Haritalar</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
   $('sheet').hidden=false;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');
+  const full=()=>[(mah?tc(mah)+' Mah.':''),st,'No: '+($('sno').value.trim()||'?'),'Çarşamba/Samsun'].filter(Boolean).join(' ');
   $('sx').onclick=()=>{$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');};
-  $('cp').onclick=ev=>{navigator.clipboard?.writeText(p).then(()=>ev.target.textContent='Kopyalandı',()=>ev.target.textContent=p);};
+  $('cp').onclick=ev=>{navigator.clipboard?.writeText(full()).then(()=>ev.target.textContent='Kopyalandı',()=>ev.target.textContent='Kopyalanamadı');};
+  $('cpc').onclick=ev=>{navigator.clipboard?.writeText(p).then(()=>ev.target.textContent='Kopyalandı',()=>ev.target.textContent=p);};
   $('tip').hidden=true;
 }
 $('loc').onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(!me)me=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2a7bff',fillOpacity:1}).addTo(map);else me.setLatLng(ll);map.setView(ll,Math.max(map.getZoom(),18));},()=>{},{enableHighAccuracy:true,timeout:10000});};
