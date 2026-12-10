@@ -95,6 +95,7 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 const MAHS="ACIKLI|AĞCAGÜNEY|AHUBABA|AKÇALTI|AKÇATARLA|AKKUZULU|ALİ FUAT BAŞGİL|ALİBEYLİ|ALLI|ARIM KÖSELİ|AŞAĞI DİKENCİK|AŞAĞI DONURLU|AŞAĞI ESENLİ|AŞAĞI KAVACIK|AŞAĞI MUSALLA|AŞAĞI TURGUTLU|AŞIKLI|ATAKÖY|BAFRACALI|BAHÇELİEVLER|BAYRAMLI|BEYLERCE|BEYYENİCE|BEZİRGAN|BOYACILI|BÖLMEÇAYIR|CANLI|CUMHURİYET|ÇALTI|ÇAMLICA|ÇATAK|ÇAY|ÇAYVAR|ÇELİKLİ|ÇERÇİLER|ÇINARLIK|DALBAHÇE|DAMLATAŞ|DEMİRASLAN|DEMİRCİLİ|DEMİRLİ|DENİZLER|DEYİNCEK|DİKBIYIK|DURAKBAŞI|DURUSU|EĞERCİLİ|EĞRİDERE|EĞRİKUM|EPÇELİ|ESENÇAY|ESENTEPE|GAZİ|GÖKÇEÇAKMAK|GÖKÇELİ|GÜLDERE|GÜLÖREN|GÜLYAZI|GÜNEŞLİ|GÜZPINAR|HACILIÇAY|HASBAHÇE|HELVACALI|HÜRRİYET|IRMAKSIRTI|İSTİKLAL|KABACEVİZ|KARAAĞAÇ|KARABAHÇE|KARACALI|KARAKAYA|KARAKULAK|KARAMUSTAFALI|KAYDAN|KEMER|KESTANEPINAR|KIZILOT|KİRAZBUCAĞI|KİRAZLIKÇAY|KOCAKAVAK|KOLDERE|KONUKLUK|KÖKLÜK|KÖROĞLU|KUMKÖY|KUMTEPE|KURTAHMETLİ|KURTULUŞ|KUŞÇULU|KUŞHANE|KÜRTÜN|MAHMUTLU|MELİK|MUSÇALI|NAMAZLI|ORDU|ORDUBAŞI|ORTA|OTLUK|OVACIK|OYMALI|ÖMERLİ|PAŞAYAZI|PORSUK|SAHİL|SARAÇLI|SARICALI|SEFALI|SELİMİYE|SIĞIRTMAÇ|SOĞUCAK|SUĞLUCA|SUNGURLU|ŞENYURT|ŞEYHGÜVEN|ŞEYHHABİL|TAŞDEMİR|TATARLI|TİLKİLİ|TURGUTLU|ULUKÖY|ULUPINAR|UMUT|USTACALI|UZUNLU|ÜÇKÖPRÜ|VAKIFKÖPRÜ|YALI|YAMANLI|YAYCILAR|YENİ KARACALI|YENİ KIŞLA|YENİ KÖSELİ|YEŞİLDERE|YEŞİLIRMAK|YEŞİLOVA|YUKARI AĞCAGÜNEY|YUKARI DİKENCİK|YUKARI DONURLU|YUKARI ESENLİ|YUKARI KARABAHÇE|YUKARI KAVACIK|ZÜMRÜT".split('|');
 const OLD='https://keos.carsamba.bel.tr/cbsproxy/features?collection=public.ykr_kapi&limit=30000&filter=';
 const WMS='https://keos.carsamba.bel.tr/geoserver/YKR/wms';
+const API2='https://keos.carsamba.bel.tr/cbsproxy/features?';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const up=s=>String(s||'').toLocaleUpperCase('tr-TR');
@@ -130,6 +131,38 @@ function highlight(no,street){
 }
 const pin=L.circleMarker([0,0],{radius:11,color:'#fff',weight:3,fillColor:'#f08a00',fillOpacity:1});
 let me=null;
+/* karartma maskesi: mahalle ya da sokak dışı */
+map.createPane('mask');map.getPane('mask').style.zIndex=350;map.getPane('mask').style.pointerEvents='none';
+const mcv=L.DomUtil.create('canvas','',map.getPane('mask'));let maskMode=null,maskLines=null;
+function drawMask(){
+  const sz=map.getSize(),dpr=window.devicePixelRatio||1;
+  mcv.width=sz.x*dpr;mcv.height=sz.y*dpr;mcv.style.width=sz.x+'px';mcv.style.height=sz.y+'px';
+  L.DomUtil.setPosition(mcv,map.containerPointToLayerPoint([0,0]));
+  const c=mcv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,sz.x,sz.y);
+  if(!maskMode)return;
+  c.fillStyle='rgba(10,18,40,.5)';c.fillRect(0,0,sz.x,sz.y);
+  c.globalCompositeOperation='destination-out';
+  const P=ll=>map.latLngToContainerPoint(ll);
+  if(maskMode==='mah'&&data&&data.poly){c.beginPath();for(const pg of data.poly)for(const rg of pg){rg.forEach((ll,i)=>{const p=P(ll);i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y);});c.closePath();}c.fill('evenodd');}
+  if(maskMode==='yol'&&maskLines){const m=map.distance(map.containerPointToLatLng([0,0]),map.containerPointToLatLng([100,0]))/100;const w=Math.max(24,80/m);c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.strokeStyle='#000';for(const ln of maskLines){c.beginPath();ln.forEach((ll,i)=>{const p=P(ll);i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y);});c.stroke();}}
+  c.globalCompositeOperation='source-over';
+  if(maskMode==='mah'&&data&&data.poly){c.strokeStyle='#f08a00';c.lineWidth=2.5;c.beginPath();for(const pg of data.poly)for(const rg of pg){rg.forEach((ll,i)=>{const p=P(ll);i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y);});c.closePath();}c.stroke();}
+}
+map.on('move zoomend resize viewreset',drawMask);
+map.on('zoomstart',()=>{mcv.style.visibility='hidden'});map.on('zoomend',()=>{mcv.style.visibility='visible';drawMask();});
+const TY={Cadde:'Cad.',Sokak:'Sk.',Bulvar:'Blv.',Meydan:'Mey.',Küme:'Küme Evler'};
+async function streetLines(s){
+  const b=s.n.replace(/\.$/,'');const q=x=>"'"+x.replace(/'/g,"''")+"'";
+  const nameF=/^\d+$/.test(b)?`(yol_adi=${q(b)} OR yol_adi ILIKE ${q(b+'.%')} OR yol_adi ILIKE ${q(b+' %')})`:`yol_adi ILIKE ${q(s.n+' %')}`;
+  const f=nameF+(data&&data.mid!=null?' AND mahalle_id='+(+data.mid):'');
+  try{const r=await fetch(API2+'collection=public.ykr_yol&limit=50&filter='+encodeURIComponent(f));const j=await r.json();
+    const c=L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(1);
+    const fs=j.features.filter(x=>x.geometry);
+    const lines=[];let ty='';
+    for(const x of fs){const g=x.geometry;const ls=g.type==='LineString'?[g.coordinates]:g.coordinates;for(const l of ls){const ll=l.map(p=>[p[1],p[0]]);if(ll.some(p=>c.contains(p))){lines.push(ll);ty=ty||x.properties.yol_turu||'';}}}
+    return {lines,ty};
+  }catch(e){return {lines:[],ty:''};}
+}
 let tipT=null;function showTip(h){const t=$('tip');t.innerHTML=h;t.hidden=false;t.classList.remove('fade');clearTimeout(tipT);tipT=setTimeout(()=>t.classList.add('fade'),4500);}
 const doors=L.layerGroup();let doorsFor=null,cur=null;
 const cand=()=>cur?cur.pts.map(p=>[cur.n,p[0],p[1],p[2]]):(data?data.k:[]);
@@ -151,16 +184,17 @@ $('ref').onclick=()=>mah&&setMah(mah,true);
 
 async function setMah(m,force){
   mah=m;cur=null;highlight('');store.set('kb-mah',m);$('mbtn').textContent=tc(m)+' ▾';$('q').disabled=true;$('q').value='';$('sug').innerHTML='';
-  const c=!force&&store.get('kb-p2-'+m);
+  const c=!force&&store.get('kb-p3-'+m);
   if(c){data=c;ready(true);return;}
   $('stat').textContent='Sokaklar yükleniyor…';
   try{
     const r=await fetch(OLD+encodeURIComponent("mahalle_adi='"+m.replace(/'/g,"''")+"'"));
     if(!r.ok)throw 0;
     const j=await r.json();
-    data={t:Date.now(),k:j.features.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6),String(f.properties.kapi_no||'')])};
-    const ks=Object.keys(localStorage).filter(x=>(x.startsWith('kb-p-')||x.startsWith('kb-p2-'))&&x!=='kb-p2-'+m);if(ks.length>3)ks.forEach(k=>localStorage.removeItem(k));
-    store.set('kb-p2-'+m,data);ready(true);
+    data={t:Date.now(),mid:j.features[0]?.properties.mahalle_id??null,k:j.features.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6),String(f.properties.kapi_no||'')])};
+    try{const pr=await fetch(API2+'collection=public.ykr_mahalle&limit=2&filter='+encodeURIComponent("adi='"+m.replace(/'/g,"''")+"'"));const pj=await pr.json();data.poly=pj.features[0]?pj.features[0].geometry.coordinates.map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)]))):null;}catch(e){data.poly=null;}
+    const ks=Object.keys(localStorage).filter(x=>(x.startsWith('kb-p-')||x.startsWith('kb-p3-'))&&x!=='kb-p3-'+m);if(ks.length>3)ks.forEach(k=>localStorage.removeItem(k));
+    store.set('kb-p3-'+m,data);ready(true);
   }catch(e){showTip('Sokak listesi indirilemedi (internet?). Haritayı yine de kullanabilirsin.');$('stat').textContent='';$('ref').hidden=false;}
 }
 function ready(fly){
@@ -168,7 +202,7 @@ function ready(fly){
   streets=[...by].map(([n,pts])=>({n,disp:/^\d+\.?$/.test(n)?n.replace(/\.$/,'')+'. Sokak':tc(n),f:fold(n.replace(/\.$/,'')),w:fold(n).split(' '),pts}));
   $('stat').textContent=streets.length+' sokak · haritadaki numaralar güncel';$('ref').hidden=false;$('q').disabled=false;
   if(fly&&data.k.length){map.fitBounds(L.latLngBounds(data.k.map(k=>[k[1],k[2]])),{maxZoom:17});}
-  drawDoors();
+  drawDoors();maskMode=data.poly?'mah':null;maskLines=null;drawMask();
 }
 function score(q,s){if(s.f===q)return 100;if(s.f.startsWith(q))return 90;if(q.split(' ').every(t=>s.w.some(w=>w.startsWith(t))))return 80;if(s.f.includes(q))return 70;const L=q.length>=7?2:1;let b=99;for(const w of [s.f,...s.w])b=Math.min(b,lev(q,w),lev(q,w.slice(0,q.length)));return b<=L?60-b*10:-1;}
 function parseQ(){
@@ -207,12 +241,14 @@ async function poiSearch(q){
 $('q').addEventListener('focus',()=>{$('q').select();});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&window._sg&&window._sg.length){go(window._sg[0].s);}});
 $('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p!=null){goPoi(window._poi[+b.dataset.p]);return;}go(window._sg[+b.dataset.i].s);};
-function goPoi(x){$('q').blur();$('sug').innerHTML='';cur=null;highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tc(x.n));}
+function goPoi(x){$('q').blur();$('sug').innerHTML='';cur=null;maskMode=null;drawMask();highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tc(x.n));}
 const area=L.circle([0,0],{radius:22,color:'#1a4c9c',weight:3,dashArray:'6 6',fill:false,interactive:false});
 function go(s){
   $('q').blur();$('sug').innerHTML='';const {no}=parseQ();cur=s;drawDoors();lastNo=up(no);
   const raw=fold($('q').value);lastType=/\b(CADDESI|CADDE|CAD|CD)\b/.test(raw)?'Cad.':/\b(BULVARI|BLV|BUL)\b/.test(raw)?'Blv.':/\b(SOKAGI|SOKAK|SOK|SK)\b/.test(raw)?'Sk.':'';
   $('sheet').hidden=true;map.removeLayer(pin);
+  const typed=lastType;
+  streetLines(s).then(({lines,ty})=>{if(cur!==s)return;if(lines.length){maskLines=lines;maskMode='yol';}else{maskMode=data.poly?'mah':null;}if(!typed&&TY[ty])lastType=TY[ty];drawMask();});
   map.removeLayer(area);highlight(no,s.n);
   if(no){
     const n=parseInt(no,10);
