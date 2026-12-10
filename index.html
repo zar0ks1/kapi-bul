@@ -108,7 +108,7 @@ function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.
 
 /* harita */
 const map=L.map('map',{zoomControl:false,maxZoom:21,tap:true,preferCanvas:true}).setView([41.2016,36.7357],15);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:21,attribution:'© OpenStreetMap'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxNativeZoom:20,maxZoom:21,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
 const SLDH='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>002_kentrehberi_kapi</Name><UserStyle><FeatureTypeStyle><Rule>';
 const SLDT='</Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
 const xe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -116,6 +116,9 @@ const LBL=(size,fill,halo,dy)=>'<TextSymbolizer><Label><ogc:PropertyName>kapi_no
 const DOT=(size,fill)=>'<PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name="fill">'+fill+'</CssParameter></Fill></Mark><Size>'+size+'</Size></Graphic></PointSymbolizer>';
 /* belediyenin güncel kapı katmanı, kendi büyük yazı stilimizle */
 L.tileLayer.wms(WMS,{zIndex:2,layers:'004_kentrehberi_yapi,008_kentrehberi_yol',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,attribution:'Çarşamba Belediyesi'}).addTo(map);
+/* sokak adları: belediyenin güncel yol verisinden, büyük ve yol boyunca */
+L.tileLayer.wms(WMS,{zIndex:2.5,layers:'008_kentrehberi_yol',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:15,
+ SLD_BODY:'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>008_kentrehberi_yol</Name><UserStyle><FeatureTypeStyle><Rule><TextSymbolizer><Label><ogc:PropertyName>yol_adi</ogc:PropertyName></Label><Font><CssParameter name="font-size">14</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><LinePlacement/></LabelPlacement><Halo><Radius>2.5</Radius><Fill><CssParameter name="fill">#ffffff</CssParameter></Fill></Halo><Fill><CssParameter name="fill">#1a2b4c</CssParameter></Fill><VendorOption name="followLine">true</VendorOption><VendorOption name="repeat">300</VendorOption><VendorOption name="maxDisplacement">40</VendorOption><VendorOption name="group">yes</VendorOption></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>'}).addTo(map);
 /* diğer mahallelerin numaraları: soluk gri, küçük */
 const ko=L.tileLayer.wms(WMS,{zIndex:3,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:17,SLD_BODY:SLDH+SLDT});
 const kl=L.tileLayer.wms(WMS,{zIndex:4,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:21,minZoom:17,SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT}).addTo(map);
