@@ -60,7 +60,7 @@ input{width:100%;font:inherit;font-size:18px;padding:11px 12px;border:0;border-r
 <div class="top">
   <div class="row">
     <button class="mbtn" id="mbtn" type="button">Mahalle seç ▾</button>
-    <input id="q" placeholder="Sokak / cadde ara" autocomplete="off" enterkeyhint="search" disabled>
+    <input id="q" placeholder="Sokak ve no: ülker 12" autocomplete="off" enterkeyhint="search" disabled>
   </div>
   <div class="sug" id="sug"></div>
   <div class="st"><span id="stat">Mahalleyi seç.</span><button type="button" id="ref" hidden>Yenile</button></div>
@@ -117,37 +117,56 @@ $('ref').onclick=()=>mah&&setMah(mah,true);
 
 async function setMah(m,force){
   mah=m;store.set('kb-mah',m);$('mbtn').textContent=tc(m)+' ▾';$('q').disabled=true;$('q').value='';$('sug').innerHTML='';
-  const c=!force&&store.get('kb-p-'+m);
+  const c=!force&&store.get('kb-p2-'+m);
   if(c){data=c;ready(true);return;}
   $('stat').textContent='Sokaklar yükleniyor…';
   try{
     const r=await fetch(OLD+encodeURIComponent("mahalle_adi='"+m.replace(/'/g,"''")+"'"));
     if(!r.ok)throw 0;
     const j=await r.json();
-    data={t:Date.now(),k:j.features.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6)])};
-    const ks=Object.keys(localStorage).filter(x=>x.startsWith('kb-p-')&&x!=='kb-p-'+m);if(ks.length>3)ks.forEach(k=>localStorage.removeItem(k));
-    store.set('kb-p-'+m,data);ready(true);
+    data={t:Date.now(),k:j.features.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6),String(f.properties.kapi_no||'')])};
+    const ks=Object.keys(localStorage).filter(x=>(x.startsWith('kb-p-')||x.startsWith('kb-p2-'))&&x!=='kb-p2-'+m);if(ks.length>3)ks.forEach(k=>localStorage.removeItem(k));
+    store.set('kb-p2-'+m,data);ready(true);
   }catch(e){$('stat').textContent='Sokak listesi indirilemedi; haritayı yine de kullanabilirsin.';$('ref').hidden=false;}
 }
 function ready(fly){
-  const by=new Map();for(const k of data.k){if(!by.has(k[0]))by.set(k[0],[]);by.get(k[0]).push([k[1],k[2]]);}
+  const by=new Map();for(const k of data.k){if(!by.has(k[0]))by.set(k[0],[]);by.get(k[0]).push([k[1],k[2],k[3]]);}
   streets=[...by].map(([n,pts])=>({n,disp:/^\d+\.?$/.test(n)?n.replace(/\.$/,'')+'. Sokak':tc(n),f:fold(n.replace(/\.$/,'')),w:fold(n).split(' '),pts}));
   $('stat').textContent=streets.length+' sokak · haritadaki numaralar güncel';$('ref').hidden=false;$('q').disabled=false;
   if(fly&&data.k.length){map.fitBounds(L.latLngBounds(data.k.map(k=>[k[1],k[2]])),{maxZoom:17});}
   drawDoors();
 }
 function score(q,s){if(s.f===q)return 100;if(s.f.startsWith(q))return 90;if(q.split(' ').every(t=>s.w.some(w=>w.startsWith(t))))return 80;if(s.f.includes(q))return 70;const L=q.length>=7?2:1;let b=99;for(const w of [s.f,...s.w])b=Math.min(b,lev(q,w),lev(q,w.slice(0,q.length)));return b<=L?60-b*10:-1;}
+function parseQ(){
+  let t=fold($('q').value).replace(/\b(CARSAMBA|SAMSUN)\b/g,' ').replace(/\b\w+ MAH(ALLESI)?\b/g,' ').replace(/\b(DAIRE|KAT)\b\s*\S*/g,' ');
+  let no='';const m=t.match(/\bNO\s*([0-9]+[A-Z]?(?:\s*[\/-]\s*[0-9A-Z]+)?)/)||t.match(/\s([0-9]+[A-Z]?(?:\/[0-9A-Z]+)?)\s*$/);
+  if(m){no=m[1].replace(/\s+/g,'');t=t.replace(m[0],' ');}
+  t=t.replace(/\bNO\b/g,' ').replace(/\b(SOKAGI|SOKAK|SOK|SK|CADDESI|CADDE|CAD|CD|BULVARI|BLV|BUL|YOLU)\b/g,' ').replace(/(^|\s)[\/-]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
+  return{st:t,no};
+}
 $('q').addEventListener('input',()=>{
-  const q=fold($('q').value).replace(/\b(SOKAGI|SOKAK|SOK|SK|CADDESI|CADDE|CAD|CD|BULVARI|BLV|NO)\b/g,'').replace(/\b\d+[A-Z]?(\/\d+)?\s*$/,m=>/^\d+\.?$/.test(q0())?m:'').trim();
-  if(!q){$('sug').innerHTML='';return;}
-  const r=streets.map(s=>({s,sc:score(q,s)})).filter(x=>x.sc>=0).sort((a,b)=>b.sc-a.sc).slice(0,8);
+  const {st}=parseQ();
+  if(!st){$('sug').innerHTML='';return;}
+  const r=streets.map(s=>({s,sc:score(st,s)})).filter(x=>x.sc>=0).sort((a,b)=>b.sc-a.sc).slice(0,8);
   window._sg=r;
   $('sug').innerHTML=r.length?r.map((x,i)=>'<button type="button" data-i="'+i+'">'+esc(x.s.disp)+'</button>').join(''):'<span style="font-size:14px;opacity:.9">Bu mahallede bulunamadı — haritada bak.</span>';
 });
-function q0(){return fold($('q').value).replace(/\b(SOKAGI|SOKAK|SOK|SK|CADDESI|CADDE|CAD|CD)\b/g,'').trim();}
-$('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=window._sg[+b.dataset.i].s;$('q').blur();
-  const bb=L.latLngBounds(s.pts);map.fitBounds(bb.pad(0.15),{maxZoom:19});$('tip').hidden=false;$('tip').innerHTML='<b>'+esc(s.disp)+'</b> — yakınlaştır, numarayı bul, turuncu halkaya dokun.';};
-
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&window._sg&&window._sg.length){go(window._sg[0].s);}});
+$('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;go(window._sg[+b.dataset.i].s);};
+const area=L.circle([0,0],{radius:22,color:'#1a4c9c',weight:3,dashArray:'6 6',fill:false,interactive:false});
+function go(s){
+  $('q').blur();const {no}=parseQ();
+  map.removeLayer(area);
+  if(no){
+    const n=parseInt(no,10);
+    let hit=s.pts.find(p=>up(p[2])===no)||null,exact=!!hit;
+    if(!hit&&!isNaN(n))hit=[...s.pts].sort((a,b)=>Math.abs((parseInt(a[2],10)||1e6)-n)-Math.abs((parseInt(b[2],10)||1e6)-n))[0];
+    if(hit){map.setView([hit[0],hit[1]],20);area.setLatLng([hit[0],hit[1]]).addTo(map);
+      $('tip').hidden=false;$('tip').innerHTML='<b>'+esc(s.disp)+' '+esc(no)+'</b> bu dairenin içinde ya da hemen yanında olmalı. Haritadaki <b>güncel '+esc(no)+'</b> yazısını bul, turuncu halkasına dokun.';drawDoors();return;}
+  }
+  map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
+  $('tip').hidden=false;$('tip').innerHTML='<b>'+esc(s.disp)+'</b> — numarayı bul, turuncu halkaya dokun. İpucu: "'+esc(s.disp.toLocaleLowerCase('tr-TR'))+' 12" gibi numarayla da yazabilirsin.';
+}
 /* dokun → en yakın kapı noktasına otur */
 map.on('click',e=>{
   let ll=e.latlng,snap=false;
