@@ -148,7 +148,7 @@ function parseQ(raw){
   s=s.replace(/\b(DAIRE|D|KAT|BLOK)\b\s*\S*/g,' ');
   let no='';const m=s.match(/\bNO\s*([0-9]+[A-Z]?(?:\s*[\/-]\s*[0-9A-Z]+)?)/)||s.match(/(?:^|\s)([0-9]+[A-Z]?(?:\/[0-9A-Z]+)?)\s*$/);
   if(m){no=m[1].replace(/\s+/g,'');s=s.replace(m[0],' ');}
-  s=s.replace(/\bNO\b/g,' ').replace(TYPES,' ').replace(/\s+/g,' ').trim();
+  s=s.replace(/\bNO\b/g,' ').replace(TYPES,' ').replace(/(^|\s)[\/-]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
   if(!s&&/^\d+$/.test(no)&&!m[0].includes('NO')){/* yalnız sayı: numaralı sokak olabilir */}
   return{st:s,no:up(no)};
 }
@@ -159,7 +159,7 @@ function score(q,s){
   const qw=q.split(' ');
   if(qw.every(t=>s.w.some(w=>w.startsWith(t))))return 80;
   if(s.f.includes(q))return 70;
-  const L=Math.max(1,Math.floor(q.length/4)+ (q.length>=5?1:0));
+  const L=q.length>=7?2:1;
   let best=99;for(const w of [s.f,...s.w]){best=Math.min(best,lev(q,w),lev(q,w.slice(0,q.length)));}
   return best<=L?60-best*10:-1;
 }
@@ -185,9 +185,9 @@ function draw(ranked,no){
   let html=`<div class="streets">${ranked.map((r,i)=>`<button type="button" data-st="${i}" class="${r.s===s?'on':''}">${esc(r.s.disp)} <small>${r.s.ks.length}</small></button>`).join('')}</div>`;
   if(top.sc<80)html+=`<div class="warn">Tam eşleşme yok. En çok benzeyen sokaklar gösteriliyor, adresi kontrol et.</div>`;
   const ks=s.ks;let door=null;
-  if(no){door=ks.find(k=>up(k[1])===no)||null;}
+  if(no&&top.sc>=80&&s===top.s){door=ks.find(k=>up(k[1])===no)||null;}
   if(selNo)door=ks.find(k=>k[1]===selNo)||door;
-  if(no&&!door&&!selNo)html+=`<div class="warn">${esc(no)} numara bu sokakta kayıtlı değil. En yakın kapılar aşağıda.</div>`;
+  if(no&&!door&&!selNo&&top.sc>=80)html+=`<div class="warn">${esc(no)} numara bu sokakta kayıtlı değil. En yakın kapılar aşağıda.</div>`;
   showSheet(door?{s,k:door}:null);
   const n=numOf(no);
   let list=ks;
