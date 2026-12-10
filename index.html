@@ -103,6 +103,7 @@ const MAHS="ACIKLI|AĞCAGÜNEY|AHUBABA|AKÇALTI|AKÇATARLA|AKKUZULU|ALİ FUAT BA
 const OLD='https://keos.carsamba.bel.tr/cbsproxy/features?collection=public.ykr_kapi&limit=30000&filter=';
 const WMS='https://keos.carsamba.bel.tr/geoserver/YKR/wms';
 const API2='https://keos.carsamba.bel.tr/cbsproxy/features?';
+const mp=g=>g.type==='Polygon'?[g.coordinates]:g.coordinates; /* Polygon/MultiPolygon → çok parçalı */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const up=s=>String(s||'').toLocaleUpperCase('tr-TR');
@@ -169,7 +170,7 @@ async function loadAllMah(){
   if(allMah)return allMah;
   try{const c=JSON.parse(localStorage.getItem('kb-allmah')||'null');if(c){allMah=c;return allMah;}}catch(e){}
   try{const r=await fetch(API2+'collection=public.ykr_mahalle&limit=300');const j=await r.json();
-    allMah=j.features.filter(f=>f.geometry&&f.properties.adi).map(f=>({n:f.properties.adi,p:f.geometry.coordinates.map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(5),+c[0].toFixed(5)])))}));
+    allMah=j.features.filter(f=>f.geometry&&f.properties.adi).map(f=>({n:f.properties.adi,p:mp(f.geometry).map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(5),+c[0].toFixed(5)])))}));
     try{localStorage.setItem('kb-allmah',JSON.stringify(allMah));}catch(e){}}catch(e){allMah=null;}
   return allMah;
 }
@@ -236,7 +237,7 @@ $('ref2').onclick=()=>{$('pick').hidden=true;mah&&setMah(mah,true);};
 
 async function setMah(m,force){
   mah=m;cur=null;highlight('');kapiFor(m);store.set('kb-mah',m);$('mbtn').textContent=tc(m)+' ▾';$('q').disabled=true;$('q').value='';$('sug').innerHTML='';
-  const c=!force&&store.get('kb-p3-'+m);
+  const c=!force&&store.get('kb-p4-'+m);
   if(c){data=c;ready(true);return;}
   $('stat').textContent='Sokaklar yükleniyor…';
   try{
@@ -244,9 +245,9 @@ async function setMah(m,force){
     if(!r.ok)throw 0;
     const j=await r.json();
     data={t:Date.now(),mid:j.features[0]?.properties.mahalle_id??null,k:j.features.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6),String(f.properties.kapi_no||'')])};
-    try{const pr=await fetch(API2+'collection=public.ykr_mahalle&limit=2&filter='+encodeURIComponent("adi='"+m.replace(/'/g,"''")+"'"));const pj=await pr.json();data.poly=pj.features[0]?pj.features[0].geometry.coordinates.map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)]))):null;}catch(e){data.poly=null;}
-    const ks=Object.keys(localStorage).filter(x=>(x.startsWith('kb-p-')||x.startsWith('kb-p3-'))&&x!=='kb-p3-'+m);if(ks.length>3)ks.forEach(k=>localStorage.removeItem(k));
-    store.set('kb-p3-'+m,data);ready(true);
+    try{const pr=await fetch(API2+'collection=public.ykr_mahalle&limit=2&filter='+encodeURIComponent("adi='"+m.replace(/'/g,"''")+"'"));const pj=await pr.json();data.poly=pj.features[0]?mp(pj.features[0].geometry).map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)]))):null;}catch(e){data.poly=null;}
+    const ks=Object.keys(localStorage).filter(x=>(x.startsWith('kb-p-')||x.startsWith('kb-p4-'))&&x!=='kb-p4-'+m);if(ks.length>3)ks.forEach(k=>localStorage.removeItem(k));
+    store.set('kb-p4-'+m,data);ready(true);
   }catch(e){showTip('Sokak listesi indirilemedi (internet?). Haritayı yine de kullanabilirsin.');$('stat').textContent='';$('ref').hidden=false;}
 }
 function ready(fly){
