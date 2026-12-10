@@ -3,10 +3,10 @@
    - Belediye harita görüntüleri ve sokak verileri: önce ağ (güncel), başarılıysa kopyayı yenile;
      ağ yoksa ya da yavaşsa telefondaki kopya
    Sadece kullanıcının zaten görüntülediği parçalar kaydedilir; toplu indirme yapılmaz. */
-const SHELL = 'kb-shell-v2';
-const TILES = 'kb-tiles-v2';
+const SHELL = 'kb-shell-v3';
+const TILES = 'kb-tiles-v3';
 const DATA = 'kb-data-v1';
-const MAX_TILES = 300; /* Android Chrome her parçayı ~7 MB sayıyor; son baktığın ~300 parça saklanır */
+const MAX_TILES = 250; /* Android Chrome her parçayı ~7 MB sayıyor; son baktığın ~300 parça saklanır */
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -19,6 +19,8 @@ self.addEventListener('activate', e => {
 function keepTile(u) {
   const sld = u.searchParams.get('SLD_BODY') || '';
   if (sld.includes('eski_kapi_no') || sld.includes('<ogc:PropertyName>kapi_no</ogc:PropertyName><ogc:Literal>')) return false;
+  /* yalnız seçili mahallenin kapı numaraları katmanı */
+  if (!(sld.includes('<ogc:PropertyIsEqualTo><ogc:PropertyName>mahalle_adi</ogc:PropertyName>'))) return false;
   const bb = (u.searchParams.get('bbox') || '').split(',').map(Number);
   return bb.length === 4 && (bb[2] - bb[0]) <= 700;
 }
