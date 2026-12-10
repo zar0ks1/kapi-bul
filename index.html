@@ -67,6 +67,8 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .extra .btn,.extra button{min-height:38px;font-size:14px}
 .tip{position:absolute;left:8px;right:8px;top:8px;z-index:900;background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px #0003;transition:opacity .4s}
 .tip.fade{opacity:0;pointer-events:none}
+.bl{background:none;border:0}
+.bl span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font:700 13px/1.1 "Barlow Semi Condensed",system-ui,sans-serif;color:#0f5132;background:#e8f6ee;border:1.5px solid #2e8b57;border-radius:6px;padding:2px 6px;box-shadow:0 1px 3px #0003;pointer-events:none}
 .tip[hidden]{display:none}
 </style>
 </head>
@@ -149,6 +151,26 @@ function highlight(no,street){
 }
 const pin=L.circleMarker([0,0],{radius:11,color:'#fff',weight:3,fillColor:'#f08a00',fillOpacity:1});
 let me=null;
+/* OpenStreetMap bina adları (ör. TOKİ "17. Blok"), © OpenStreetMap katkıcıları, ODbL */
+map.attributionControl.addAttribution('Bina adları © OpenStreetMap katkıcıları');
+const osmL=L.layerGroup().addTo(map);const osmSeen=new Map();const osmCells=new Set();let osmT=null;
+function osmLoad(bounds){
+  if(!bounds&&map.getZoom()<16)return;
+  const b=bounds||map.getBounds(),cs=0.01;const cells=[];
+  for(let la=Math.floor(b.getSouth()/cs);la<=Math.floor(b.getNorth()/cs);la++)for(let lo=Math.floor(b.getWest()/cs);lo<=Math.floor(b.getEast()/cs);lo++){const k=la+'_'+lo;if(!osmCells.has(k))cells.push([la,lo,k]);}
+  if(!cells.length||cells.length>(bounds?16:6))return;
+  for(const [la,lo,k] of cells){osmCells.add(k);
+    const bb=[la*cs,lo*cs,(la+1)*cs,(lo+1)*cs].map(v=>v.toFixed(4)).join(',');
+    const q='[out:json][timeout:20];(way["building"]["name"]('+bb+');relation["building"]["name"]('+bb+'););out center tags;';
+    fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q)).then(r=>r.json()).then(j=>{
+      for(const el of j.elements||[]){const c=el.center;const n=el.tags&&el.tags.name;if(!c||!n||osmSeen.has(el.id))continue;
+        osmSeen.set(el.id,{n,c:[c.lat,c.lon]});
+        L.marker([c.lat,c.lon],{icon:L.divIcon({className:'bl',html:'<span>'+esc(n)+'</span>',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(osmL);}
+      drawOsmVis();
+    }).catch(()=>{osmCells.delete(k);});}
+}
+function drawOsmVis(){const z=map.getZoom();const p=map.getPane('markerPane');if(p)p.style.display=z>=17?'':'none';}
+map.on('moveend',()=>{clearTimeout(osmT);osmT=setTimeout(osmLoad,400);drawOsmVis();});
 /* karartma maskesi: mahalle ya da sokak dışı */
 map.createPane('mask');map.getPane('mask').style.zIndex=350;map.getPane('mask').style.pointerEvents='none';
 const mcv=L.DomUtil.create('canvas','',map.getPane('mask'));let maskMode=null,maskLines=null;
@@ -222,6 +244,7 @@ function ready(fly){
   $('stat').textContent=streets.length+' sokak · haritadaki numaralar güncel';$('ref').hidden=false;$('q').disabled=false;
   if(fly&&data.k.length){map.fitBounds(L.latLngBounds(data.k.map(k=>[k[1],k[2]])),{maxZoom:17});}
   drawDoors();maskMode=data.poly?'mah':null;maskLines=null;drawMask();
+  if(data.k.length)osmLoad(L.latLngBounds(data.k.map(k=>[k[1],k[2]])));
 }
 function score(q,s){if(s.f===q)return 100;if(s.f.startsWith(q))return 90;if(q.split(' ').every(t=>s.w.some(w=>w.startsWith(t))))return 80;if(s.f.includes(q))return 70;const L=q.length>=7?2:1;let b=99;for(const w of [s.f,...s.w])b=Math.min(b,lev(q,w),lev(q,w.slice(0,q.length)));return b<=L?60-b*10:-1;}
 function parseQ(){
@@ -257,6 +280,8 @@ async function poiSearch(q){
   const seen=new Set(),list=[];
   for(const f of p){const n=f.properties.ad;const c=ctr(f.geometry);if(n&&c&&!seen.has(up(n))){seen.add(up(n));list.push({n,c});}}
   for(const f of y){const n=f.properties.ad;const c=ctr(f.geometry);if(n&&c&&BLD.test(up(n))&&!seen.has(up(n))){seen.add(up(n));list.push({n,c});}}
+  const fq=fold(q).replace(/\bBLOK\b/g,'').replace(/\./g,' ').trim();
+  for(const v of osmSeen.values()){const fn=fold(v.n).replace(/\./g,' ');if(fq&&(fn.includes(fq)||(fq.split(' ').every(t=>fn.split(' ').includes(t))&&/BLOK/.test(fn)))&&!seen.has(up(v.n))){seen.add(up(v.n));list.unshift({n:v.n,c:v.c,osm:1});}}
   window._poi=list.slice(0,10);
   const el=$('poiS');if(!el)return;
   if(!window._poi.length&&!document.querySelector('#sug button')){$('sug').innerHTML='';showTip('“'+esc(q)+'” bulunamadı. Yazımı kontrol et ya da haritada bak.');return;}
