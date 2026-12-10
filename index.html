@@ -354,7 +354,7 @@ $('loc').onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.get
 /* çevrimdışı arşiv */
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
-async function arsiv(){try{const e=await navigator.storage.estimate();$('arsiv').textContent='Telefondaki arşiv: '+(e.usage/1048576).toFixed(0)+' MB';}catch(e){$('arsiv').textContent='';}}
+async function arsiv(){try{const c=await caches.open('kb-tiles-v2');const n=(await c.keys()).length;$('arsiv').textContent='Telefondaki arşiv: son baktığın '+n+' harita parçası (en fazla 300).';}catch(e){$('arsiv').textContent='';}}
 window.addEventListener('offline',()=>showTip('İnternet yok: daha önce baktığın yerler telefondaki arşivden gösteriliyor.',8000));
 window.addEventListener('online',()=>showTip('İnternet geldi: güncel veriye dönüldü.'));
 $('mbtn').addEventListener('click',arsiv);

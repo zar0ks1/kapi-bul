@@ -3,18 +3,29 @@
    - Belediye harita görüntüleri ve sokak verileri: önce ağ (güncel), başarılıysa kopyayı yenile;
      ağ yoksa ya da yavaşsa telefondaki kopya
    Sadece kullanıcının zaten görüntülediği parçalar kaydedilir; toplu indirme yapılmaz. */
-const SHELL = 'kb-shell-v1';
-const TILES = 'kb-tiles-v1';
+const SHELL = 'kb-shell-v2';
+const TILES = 'kb-tiles-v2';
 const DATA = 'kb-data-v1';
-const MAX_TILES = 4000;
+const MAX_TILES = 300; /* Android Chrome her parçayı ~7 MB sayıyor; son baktığın ~300 parça saklanır */
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(self.clients.claim());
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![SHELL, TILES, DATA].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+/* sadece yakın zoomdaki kalıcı katmanlar; arama vurguları saklanmaz */
+function keepTile(u) {
+  const sld = u.searchParams.get('SLD_BODY') || '';
+  if (sld.includes('eski_kapi_no') || sld.includes('<ogc:PropertyName>kapi_no</ogc:PropertyName><ogc:Literal>')) return false;
+  const bb = (u.searchParams.get('bbox') || '').split(',').map(Number);
+  return bb.length === 4 && (bb[2] - bb[0]) <= 700;
+}
+async function passOrCache(req, u) {
+  if (!keepTile(u)) return fetch(req);
+  return networkFirst(req, TILES, 6000);
+}
 
 function withTimeout(p, ms) {
   return new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('timeout')), ms); p.then(v => { clearTimeout(t); res(v); }, err => { clearTimeout(t); rej(err); }); });
@@ -31,7 +42,7 @@ async function networkFirst(req, cacheName, ms) {
     const res = await withTimeout(fetch(req), ms);
     if (res && (res.ok || res.type === 'opaque')) {
       cache.put(req, res.clone());
-      if (cacheName === TILES && ++putCount % 200 === 0) trim(TILES, MAX_TILES);
+      if (cacheName === TILES && ++putCount % 20 === 0) trim(TILES, MAX_TILES);
     }
     return res;
   } catch (err) {
@@ -49,7 +60,6 @@ self.addEventListener('fetch', e => {
   if (u.hostname === 'cdnjs.cloudflare.com' || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.open(SHELL).then(c => c.match(req).then(hit => hit || fetch(req).then(res => { c.put(req, res.clone()); return res; })))); return;
   }
-  if (u.hostname === 'keos.carsamba.bel.tr' && u.pathname.startsWith('/geoserver/')) { e.respondWith(networkFirst(req, TILES, 6000)); return; }
+  if (u.hostname === 'keos.carsamba.bel.tr' && u.pathname.startsWith('/geoserver/')) { e.respondWith(passOrCache(req, u)); return; }
   if (u.hostname === 'keos.carsamba.bel.tr' && u.pathname.startsWith('/cbsproxy/')) { e.respondWith(networkFirst(req, DATA, 8000)); return; }
-  if (u.hostname === 'server.arcgisonline.com') { e.respondWith(networkFirst(req, TILES, 5000)); return; }
 });
