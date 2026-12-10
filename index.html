@@ -100,6 +100,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const up=s=>String(s||'').toLocaleUpperCase('tr-TR');
 const fold=s=>up(s).replace(/[ÇĞİIÖŞÜÂÎÛ]/g,c=>({'Ç':'C','Ğ':'G','İ':'I','I':'I','Ö':'O','Ş':'S','Ü':'U','Â':'A','Î':'I','Û':'U'}[c])).replace(/[.,;:]/g,' ').replace(/\s+/g,' ').trim();
+const tcp=s=>{s=String(s);return (/I/.test(s)&&!/İ/.test(s))?s.toLowerCase().replace(/(^|[\s.(\/-])(\p{L})/gu,(m,a,b)=>a+b.toLocaleUpperCase('tr-TR').replace('İ','I')):tc(s);};
 const tc=s=>String(s).toLocaleLowerCase('tr-TR').replace(/(^|[\s.(\/-])(\p{L})/gu,(m,a,b)=>a+b.toLocaleUpperCase('tr-TR'));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[n];}
@@ -239,12 +240,12 @@ async function poiSearch(q){
   window._poi=list.slice(0,10);
   const el=$('poiS');if(!el)return;
   if(!window._poi.length&&!document.querySelector('#sug button')){$('sug').innerHTML='';showTip('“'+esc(q)+'” bulunamadı. Yazımı kontrol et ya da haritada bak.');return;}
-  el.outerHTML=window._poi.map((x,i)=>'<button type="button" class="poi" data-p="'+i+'">● '+esc(tc(x.n))+'</button>').join('');
+  el.outerHTML=window._poi.map((x,i)=>'<button type="button" class="poi" data-p="'+i+'">● '+esc(tcp(x.n))+'</button>').join('');
 }
 $('q').addEventListener('focus',()=>{$('q').select();});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&window._sg&&window._sg.length){go(window._sg[0].s);}});
 $('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p!=null){goPoi(window._poi[+b.dataset.p]);return;}go(window._sg[+b.dataset.i].s);};
-function goPoi(x){$('q').blur();$('sug').innerHTML='';cur=null;maskMode=null;drawMask();highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tc(x.n));}
+function goPoi(x){$('q').blur();$('sug').innerHTML='';cur=null;maskMode=null;drawMask();highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tcp(x.n));}
 const area=L.circle([0,0],{radius:22,color:'#1a4c9c',weight:3,dashArray:'6 6',fill:false,interactive:false});
 function go(s){
   $('q').blur();$('sug').innerHTML='';const {no}=parseQ();cur=s;drawDoors();lastNo=up(no);
