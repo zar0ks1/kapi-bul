@@ -88,7 +88,10 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .tip.fade{opacity:0;pointer-events:none}
 .near{width:100%;margin-top:8px;min-height:50px;font-size:18px;background:#0b3d91}
 .stform{display:flex;gap:6px;flex:1 1 100%;order:3;margin-top:6px}
-.stform input{font-size:16px;padding:8px 10px;border:1.5px solid var(--line)}
+.stform{flex-wrap:wrap}
+.stform input{font-size:16px;padding:8px 10px;border:1.5px solid var(--line);flex:1 1 40%}
+.stform .stno{flex:0 0 70px}.stform .stin{flex:0 0 120px}
+.sti .sn{width:auto;min-width:30px;padding:0 6px;border-radius:15px}
 .stform button{min-height:40px;background:#0b3d91}
 .stok{color:#1f8a4c;font-weight:700}
 .shead{flex-wrap:wrap}
@@ -110,8 +113,8 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .stpf{display:flex;gap:8px;padding:10px}
 .stpf .btn{flex:1}
 .spin{background:none;border:0}
-.spin span{display:grid;place-items:center;width:30px;height:30px;transform:translate(-50%,-100%);border-radius:50% 50% 50% 0;rotate:-45deg;background:#0b3d91;border:2px solid #fff;box-shadow:0 2px 5px #0006}
-.spin span b{rotate:45deg;color:#fff;font:700 14px/1 system-ui,sans-serif}
+.spin span{position:absolute;transform:translate(-50%,calc(-100% - 6px));white-space:nowrap;background:#0b3d91;color:#fff;font:700 14px/1 system-ui,sans-serif;padding:6px 9px;border-radius:14px;border:2px solid #fff;box-shadow:0 2px 6px #0006}
+.spin span::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#0b3d91}
 .spin.done span{background:#9aa3b2}
 .rbar{position:absolute;left:8px;right:8px;top:8px;z-index:950;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 4px 16px #0004;padding:8px 10px;display:flex;align-items:center;gap:10px}
 .rbar[hidden]{display:none}
@@ -395,7 +398,7 @@ async function poiSearch(q){
   for(const f of y){const n=f.properties.ad;const c=ctr(f.geometry);if(n&&c&&BLD.test(up(n))&&!seen.has(up(n))){seen.add(up(n));list.push({n,c});}}
   const fq=fold(q).replace(/\bBLOK\b/g,'').replace(/\./g,' ').trim();
   for(const v of osmSeen.values()){const fn=fold(v.n).replace(/\./g,' ');if(fq&&(fn.includes(fq)||(fq.split(' ').every(t=>fn.split(' ').includes(t))&&/BLOK/.test(fn)))&&!seen.has(up(v.n))){seen.add(up(v.n));list.unshift({n:v.n,c:v.c,osm:1});}}
-  {const fq2=fold(q);for(const st of stops){const fn=fold(st.t+' '+(st.b||''));if(fq2&&fn.includes(fq2))list.unshift({n:'★ '+st.t,c:st.c});}}
+  {const fq2=fold(q);for(const st of stops){const fn=fold([st.no,st.ini,st.note,st.adr,st.t].filter(Boolean).join(' '));if(fq2&&fn.includes(fq2))list.unshift({n:'★ Durak '+lbl(st)+(st.note?' – '+st.note:''),c:st.c});}}
   window._poi=list.slice(0,10);
   const el=$('poiS');if(!el)return;
   const gq=encodeURIComponent(q+' Çarşamba Samsun');
@@ -499,7 +502,7 @@ function sheet(ll,snap,title,info){
   const st=info.street;const mh=info.mah?tc(info.mah)+' Mah.':'';
   const head=title?'<span class="adr">'+esc(title)+'</span>':'<span class="adr">'+esc(mh)+(st?' '+esc(st):(info.pending?' <span class="hint">yol bulunuyor…</span>':''))+(info.no?' No: '+esc(info.no):'')+'</span>'+(info.no?' <span class="hint">(paketteki no)</span>':'')
     +(info.bina?'<br><span class="hint">'+esc(info.bina)+'</span>':'');
-  $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p>'+(title&&/^\d+\. durak:/.test(title)?'':'<button type="button" class="addst" id="addst">+ Durak</button>')+'<button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
+  $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p>'+(title&&/^Durak /.test(title)?'':'<button type="button" class="addst" id="addst">+ Durak</button>')+'<button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
   +'<div id="nearRow"></div>'
   +'<div class="nav">'+navBtns(lat,lon,p)+'<button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
   +'<div class="extra" id="ex" hidden><a class="btn ghost" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navigasyon</a><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex (tarayıcı)</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
@@ -507,10 +510,11 @@ function sheet(ll,snap,title,info){
   const full=()=>title?title+' Çarşamba/Samsun':[mh,st,info.no?'No: '+info.no:'',info.bina?'('+info.bina+')':'','Çarşamba/Samsun'].filter(Boolean).join(' ');
   if($('addst'))$('addst').onclick=()=>{
     const adr=title||[mh,st,info.no?'No: '+info.no:''].filter(Boolean).join(' ')||(lat+','+lon);
-    const f=document.createElement('div');f.className='stform';f.innerHTML='<input id="stn" placeholder="Ad / not (ör. Yıldız Market, A.K. paket 1234)" autocomplete="off" maxlength="60"><button type="button" id="stsave">Kaydet</button>';
-    $('addst').replaceWith(f);$('stn').focus();
-    const save=()=>{addStop(ll,$('stn').value.trim(),adr);f.innerHTML='<span class="stok">✓ Kaydedildi</span>';};
-    $('stsave').onclick=save;$('stn').addEventListener('keydown',e=>{if(e.key==='Enter')save();});
+    const f=document.createElement('div');f.className='stform';f.innerHTML='<input id="stno" class="stno" placeholder="No" inputmode="numeric" autocomplete="off" maxlength="6"><input id="stin" class="stin" placeholder="Baş harf (A.K.)" autocomplete="off" maxlength="12"><input id="stn" placeholder="Not / yer adı (isteğe bağlı)" autocomplete="off" maxlength="40"><button type="button" id="stsave">Kaydet</button>';
+    $('addst').replaceWith(f);$('stno').focus();
+    const save=()=>{const no=$('stno').value.trim();if(!no){$('stno').focus();$('stno').style.borderColor='#d93025';return;}
+      addStop(ll,{no,ini:$('stin').value.trim().toLocaleUpperCase('tr-TR'),note:$('stn').value.trim(),adr});f.innerHTML='<span class="stok">✓ Kaydedildi</span>';};
+    $('stsave').onclick=save;f.addEventListener('keydown',e=>{if(e.key==='Enter')save();});
     document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');};
   $('sx').onclick=()=>{$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');};
   $('cp').onclick=ev=>{navigator.clipboard?.writeText(full()).then(()=>ev.target.textContent='Kopyalandı',()=>ev.target.textContent='Kopyalanamadı');};
@@ -574,18 +578,21 @@ let stops=store.get('kb-stops')||[];const stopL=L.layerGroup().addTo(map);
 function saveStops(){store.set('kb-stops',stops);}
 function drawStops(){
   stopL.clearLayers();
-  stops.forEach((s,i)=>{const m=L.marker(s.c,{pane:'stops',icon:L.divIcon({className:'spin'+(s.d?' done':''),html:'<span><b>'+(s.d?'✓':(i+1))+'</b></span>',iconSize:[0,0]}),keyboard:false});
-    m.on('click',()=>{pin.setLatLng(s.c).addTo(map);sheet(L.latLng(s.c[0],s.c[1]),true,(i+1)+'. durak: '+s.t);});stopL.addLayer(m);});
+  stops.forEach((s,i)=>{const m=L.marker(s.c,{pane:'stops',icon:L.divIcon({className:'spin'+(s.d?' done':''),html:'<span>'+(s.d?'✓ ':'')+esc(lbl(s))+'</span>',iconSize:[0,0]}),keyboard:false});
+    m.on('click',()=>{pin.setLatLng(s.c).addTo(map);sheet(L.latLng(s.c[0],s.c[1]),true,'Durak '+lbl(s)+(s.note?' – '+s.note:''));});stopL.addLayer(m);});
   const left=stops.filter(s=>!s.d).length;$('stb').hidden=!stops.length;$('stb').textContent='Duraklar ('+left+'/'+stops.length+')';
   if(!$('stp').hidden)drawStopList();
 }
-function addStop(ll,n,a){stops.push({c:[+ll.lat.toFixed(6),+ll.lng.toFixed(6)],t:n||a,b:n?a:'',d:false});saveStops();drawStops();showTip((stops.length)+'. durak kaydedildi: '+esc(n||a));}
+function addStop(ll,o){stops.push({c:[+ll.lat.toFixed(6),+ll.lng.toFixed(6)],no:o.no,ini:o.ini,note:o.note,adr:o.adr,d:false});saveStops();drawStops();showTip(esc(lbl(stops[stops.length-1]))+' kaydedildi.');}
+const nk=s=>{const m=String(s.no||'').match(/\d+/);return m?+m[0]:1e9;};
+const sorted=()=>stops.map((s,i)=>({s,i})).sort((a,b)=>nk(a.s)-nk(b.s)||a.i-b.i);
+const lbl=s=>[s.no,s.ini].filter(Boolean).join(' · ')||s.t||'Durak';
 function drawStopList(){
-  $('stl').innerHTML=stops.length?stops.map((s,i)=>'<div class="sti'+(s.d?' done':'')+'"><span class="sn">'+(i+1)+'</span><span class="st1">'+esc(s.t)+(s.b?'<small>'+esc(s.b)+'</small>':'')+'</span>'
-    +'<button type="button" data-g="'+i+'" aria-label="Haritada göster">◎</button><button type="button" data-u="'+i+'" aria-label="Yukarı">▲</button><button type="button" data-dn="'+i+'" aria-label="Aşağı">▼</button><button type="button" class="'+(s.d?'':'ok')+'" data-ok="'+i+'">'+(s.d?'Geri al':'✓')+'</button><button type="button" data-x="'+i+'" aria-label="Sil">✕</button></div>').join(''):'<p class="msg">Henüz durak yok. Bir kapıya dokunup "+ Durak"a bas.</p>';
-  const todo=stops.filter(s=>!s.d).slice(0,10);
+  $('stl').innerHTML=stops.length?sorted().map(({s,i})=>'<div class="sti'+(s.d?' done':'')+'"><span class="sn">'+esc(s.no||'–')+'</span><span class="st1">'+esc(s.ini||'')+(s.note?' '+esc(s.note):'')+'<small>'+esc(s.adr||s.t||'')+'</small></span>'
+    +'<button type="button" data-g="'+i+'" aria-label="Haritada göster">◎</button><button type="button" class="'+(s.d?'':'ok')+'" data-ok="'+i+'">'+(s.d?'Geri al':'✓')+'</button><button type="button" data-x="'+i+'" aria-label="Sil">✕</button></div>').join(''):'<p class="msg">Henüz durak yok. Bir kapıya dokunup "+ Durak"a bas.</p>';
+  const todoAll=sorted().map(x=>x.s).filter(s=>!s.d);const todo=todoAll.slice(0,10);
   if(todo.length){const dest=todo[todo.length-1].c.join(','),wp=todo.slice(0,-1).map(s=>s.c.join(',')).join('|');$('stgo').href='https://www.google.com/maps/dir/?api=1&destination='+dest+(wp?'&waypoints='+encodeURIComponent(wp):'')+'&travelmode=driving';$('stgo').style.visibility='visible';
-    const rt2='rtext=~'+todo.map(s=>s.c.join(',')).join('~')+'&rtt=auto';
+    const rt2='rtext=~'+todoAll.slice(0,19).map(s=>s.c.join(',')).join('~')+'&rtt=auto'; /* Yandex: en fazla 20 nokta (başlangıç dahil) */
     $('stya').href=isAnd?'intent://maps.yandex.ru/?'+rt2+'#Intent;scheme=yandexmaps;package=ru.yandex.yandexmaps;S.browser_fallback_url='+encodeURIComponent('https://yandex.com.tr/maps/?'+rt2)+';end':isIOS?'yandexmaps://maps.yandex.ru/?'+rt2:'https://yandex.com.tr/maps/?'+rt2;$('stya').style.visibility='visible';
   }else{$('stgo').style.visibility='hidden';$('stya').style.visibility='hidden';}
 }
@@ -593,7 +600,7 @@ $('stb').onclick=()=>{$('sheet').hidden=true;$('stp').hidden=false;drawStopList(
 $('stclose').onclick=()=>{$('stp').hidden=true;};
 $('stclr').onclick=()=>{if($('stclr').dataset.c!=='1'){$('stclr').dataset.c='1';$('stclr').textContent='Emin misin? Tekrar bas';setTimeout(()=>{$('stclr').dataset.c='';$('stclr').textContent='Hepsini sil';},4000);return;}stops=[];saveStops();drawStops();$('stp').hidden=true;$('stclr').dataset.c='';$('stclr').textContent='Hepsini sil';};
 $('stl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.g!=null){const s=stops[+d.g];$('stp').hidden=true;map.setView(s.c,19);pin.setLatLng(s.c).addTo(map);sheet(L.latLng(s.c[0],s.c[1]),true,(+d.g+1)+'. durak: '+s.t);return;}
+  if(d.g!=null){const s=stops[+d.g];$('stp').hidden=true;map.setView(s.c,19);pin.setLatLng(s.c).addTo(map);sheet(L.latLng(s.c[0],s.c[1]),true,'Durak '+lbl(s)+(s.note?' – '+s.note:''));return;}
   if(d.u!=null){const i=+d.u;if(i>0){[stops[i-1],stops[i]]=[stops[i],stops[i-1]];}}
   if(d.dn!=null){const i=+d.dn;if(i<stops.length-1){[stops[i+1],stops[i]]=[stops[i],stops[i+1]];}}
   if(d.ok!=null){const s=stops[+d.ok];s.d=!s.d;}
