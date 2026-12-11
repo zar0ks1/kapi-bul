@@ -121,7 +121,6 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
   <div class="plist" id="plist"></div>
   <div class="pfoot" id="pfoot" hidden><input id="pname" placeholder="Paket adı (ör. Sabah turu)" autocomplete="off"><button type="button" id="plock">Paketi aç</button></div>
   <div style="padding:0 12px"><button type="button" class="ghost" id="ref2" style="min-height:36px;font-size:13px">Seçili mahalleyi yenile</button></div>
-  <p id="arsiv" style="margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut);border-top:1px solid var(--line)"></p>
 </div>
 <div class="sheet" id="sheet" hidden></div>
 
@@ -532,12 +531,10 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{});});}).catch(()=>{});
 }
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
-async function arsiv(){try{const c=await caches.open('kb-tiles-v4');const n=(await c.keys()).length;$('arsiv').textContent='Telefondaki arşiv: son baktığın '+n+' numara parçası (en fazla 120).';}catch(e){$('arsiv').textContent='';}}
-window.addEventListener('offline',()=>showTip('İnternet yok: daha önce baktığın yerler telefondaki arşivden gösteriliyor.',8000));
+window.addEventListener('offline',()=>showTip('İnternet yok: harita ve numaralar internet gelince yüklenir.',8000));
 window.addEventListener('online',()=>showTip('İnternet geldi: güncel veriye dönüldü.'));
-$('mbtn').addEventListener('click',arsiv);
 showTip($('tip').innerHTML);
-if(!navigator.onLine)showTip('İnternet yok: daha önce baktığın yerler telefondaki arşivden gösteriliyor.',8000);
+if(!navigator.onLine)showTip('İnternet yok: harita ve numaralar internet gelince yüklenir.',8000);
 if(mah&&MAHS.includes(mah)){drawPack();activate([mah]);}else{$('pick').hidden=false;drawPick();}
 }
 </script>
