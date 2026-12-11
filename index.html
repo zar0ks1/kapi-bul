@@ -186,7 +186,7 @@ const xe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const LBL=(size,fill,halo,dy)=>'<TextSymbolizer><Label><ogc:PropertyName>kapi_no</ogc:PropertyName></Label><Font><CssParameter name="font-size">'+size+'</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX><AnchorPointY>'+(dy?0:0.5)+'</AnchorPointY></AnchorPoint><Displacement><DisplacementX>0</DisplacementX><DisplacementY>'+dy+'</DisplacementY></Displacement></PointPlacement></LabelPlacement><Halo><Radius>2.5</Radius><Fill><CssParameter name="fill">'+halo+'</CssParameter></Fill></Halo><Fill><CssParameter name="fill">'+fill+'</CssParameter></Fill></TextSymbolizer>';
 const DOT=(size,fill)=>'<PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name="fill">'+fill+'</CssParameter></Fill></Mark><Size>'+size+'</Size></Graphic></PointSymbolizer>';
 /* belediyenin güncel kapı katmanı, kendi büyük yazı stilimizle */
-const bld=L.tileLayer.wms(WMS,{zIndex:2,layers:'004_kentrehberi_yapi',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,attribution:'Çarşamba Belediyesi'}).addTo(map);
+const bld=L.tileLayer.wms(WMS,{zIndex:2,layers:'004_kentrehberi_yapi',styles:'',SLD_BODY:'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld"><NamedLayer><Name>004_kentrehberi_yapi</Name><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Fill><CssParameter name="fill">#fbeef3</CssParameter></Fill><Stroke><CssParameter name="stroke">#d0588c</CssParameter><CssParameter name="stroke-width">1.3</CssParameter></Stroke></PolygonSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,attribution:'Çarşamba Belediyesi'}).addTo(map);
 /* sokak adları: belediyenin güncel yol verisinden, büyük ve yol boyunca */
 const roadSLD=(a,b,f,r,c)=>'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>008_kentrehberi_yol</Name><UserStyle>'+(a?'<FeatureTypeStyle><Rule><LineSymbolizer><Stroke><CssParameter name="stroke">#c3cad6</CssParameter><CssParameter name="stroke-width">'+a+'</CssParameter></Stroke></LineSymbolizer><LineSymbolizer><Stroke><CssParameter name="stroke">#fff</CssParameter><CssParameter name="stroke-width">'+b+'</CssParameter></Stroke></LineSymbolizer></Rule></FeatureTypeStyle>':'')+'<FeatureTypeStyle><Rule>'+(c?'<ogc:Filter><ogc:PropertyIsLike wildCard="*" singleChar="?" escape="!"><ogc:PropertyName>yol_adi</ogc:PropertyName><ogc:Literal>*Cad*</ogc:Literal></ogc:PropertyIsLike></ogc:Filter>':'')+'<TextSymbolizer><Label><ogc:PropertyName>yol_adi</ogc:PropertyName></Label><Font><CssParameter name="font-size">'+f+'</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><LinePlacement/></LabelPlacement><Fill><CssParameter name="fill">#0b3d91</CssParameter></Fill><VendorOption name="followLine">true</VendorOption><VendorOption name="repeat">'+r+'</VendorOption>'+(c?'':'<VendorOption name="maxDisplacement">40</VendorOption><VendorOption name="group">yes</VendorOption>')+'</TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
 /* yollar: her zoomda aynı stil */
@@ -349,7 +349,7 @@ function drawPack(){
 
 /* yollar: paketteki/seçili mahallelerin yol çizgileri telefona iner, harita kendimiz çizilir (akıcı, her zoomda aynı) */
 const roadR=L.canvas({pane:'roads',padding:0.6});const roadG=L.layerGroup().addTo(map);const roadOn=new Map();
-const rw=()=>{const z=map.getZoom(),f=Math.pow(2,z-19);return [Math.max(1,10*f),Math.max(0.6,7*f)];};
+const rw=()=>{const z=map.getZoom(),f=Math.pow(2,z-19);return [Math.max(2.5,10*f),Math.max(1.6,7*f)];};
 async function roadData(mid){
   const key='kb-yol-'+mid;try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<7*864e5)return c.l;}catch(e){}
   const r=await fetch(API2+'collection=public.ykr_yol&limit=3000&properties=yol_adi&filter='+encodeURIComponent('mahalle_id='+(+mid)));if(!r.ok)throw 0;const j=await r.json();
@@ -363,7 +363,7 @@ async function syncRoads(){
   const ks=Object.keys(localStorage).filter(x=>x.startsWith('kb-yol-')&&!want.has(x.slice(7)));if(ks.length>4)ks.forEach(x=>localStorage.removeItem(x));
   const [w1,w2]=rw();
   for(const mid of want){if(roadOn.has(mid))continue;try{const l=await roadData(mid);
-    const g=L.layerGroup([L.polyline(l,{renderer:roadR,color:'#c3cad6',weight:w1,lineCap:'round',lineJoin:'round',interactive:false}),L.polyline(l,{renderer:roadR,color:'#fff',weight:w2,lineCap:'round',lineJoin:'round',interactive:false})]);
+    const g=L.layerGroup([L.polyline(l,{renderer:roadR,color:'#b4bdcb',weight:w1,lineCap:'round',lineJoin:'round',interactive:false}),L.polyline(l,{renderer:roadR,color:'#fff',weight:w2,lineCap:'round',lineJoin:'round',interactive:false})]);
     roadOn.set(mid,g);g.addTo(roadG);}catch(e){}}
 }
 map.on('zoomend',()=>{const [w1,w2]=rw();roadOn.forEach(g=>{const ls=g.getLayers();ls[0].setStyle({weight:w1});ls[1].setStyle({weight:w2});});});
