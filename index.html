@@ -178,19 +178,20 @@ function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.
 /* gelmeyen harita parçalarını otomatik tekrar iste (en fazla 3 kez) */
 L.TileLayer.WMS.addInitHook(function(){this.on('tileerror',e=>{const t=e.tile;const n=+(t.dataset.r||0);if(n>=3)return;t.dataset.r=n+1;setTimeout(()=>{const u=t.src.replace(/&_r=\d+/,'');t.src=u+'&_r='+(n+1);},1500*(n+1));});});
 const map=L.map('map',{zoomControl:false,maxZoom:20,tap:true,preferCanvas:true}).setView([41.2016,36.7357],15);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:17,attribution:'Esri, HERE, Garmin, © OpenStreetMap'}).addTo(map);
+map.createPane('base');map.getPane('base').style.zIndex=100;map.createPane('roads');map.getPane('roads').style.zIndex=150;map.getPane('roads').style.pointerEvents='none';
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{pane:'base',maxNativeZoom:16,maxZoom:17,attribution:'Esri, HERE, Garmin, © OpenStreetMap'}).addTo(map);
 const SLDH='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>002_kentrehberi_kapi</Name><UserStyle><FeatureTypeStyle><Rule>';
 const SLDT='</Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
 const xe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const LBL=(size,fill,halo,dy)=>'<TextSymbolizer><Label><ogc:PropertyName>kapi_no</ogc:PropertyName></Label><Font><CssParameter name="font-size">'+size+'</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX><AnchorPointY>'+(dy?0:0.5)+'</AnchorPointY></AnchorPoint><Displacement><DisplacementX>0</DisplacementX><DisplacementY>'+dy+'</DisplacementY></Displacement></PointPlacement></LabelPlacement><Halo><Radius>2.5</Radius><Fill><CssParameter name="fill">'+halo+'</CssParameter></Fill></Halo><Fill><CssParameter name="fill">'+fill+'</CssParameter></Fill></TextSymbolizer>';
 const DOT=(size,fill)=>'<PointSymbolizer><Graphic><Mark><WellKnownName>circle</WellKnownName><Fill><CssParameter name="fill">'+fill+'</CssParameter></Fill></Mark><Size>'+size+'</Size></Graphic></PointSymbolizer>';
 /* belediyenin güncel kapı katmanı, kendi büyük yazı stilimizle */
-L.tileLayer.wms(WMS,{zIndex:2,layers:'004_kentrehberi_yapi',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,attribution:'Çarşamba Belediyesi'}).addTo(map);
+const bld=L.tileLayer.wms(WMS,{zIndex:2,layers:'004_kentrehberi_yapi',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,attribution:'Çarşamba Belediyesi'}).addTo(map);
 /* sokak adları: belediyenin güncel yol verisinden, büyük ve yol boyunca */
-const roadSLD=(a,b,f,r,c)=>'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>008_kentrehberi_yol</Name><UserStyle><FeatureTypeStyle><Rule><LineSymbolizer><Stroke><CssParameter name="stroke">#c3cad6</CssParameter><CssParameter name="stroke-width">'+a+'</CssParameter></Stroke></LineSymbolizer><LineSymbolizer><Stroke><CssParameter name="stroke">#fff</CssParameter><CssParameter name="stroke-width">'+b+'</CssParameter></Stroke></LineSymbolizer></Rule></FeatureTypeStyle><FeatureTypeStyle><Rule>'+(c?'<ogc:Filter><ogc:PropertyIsLike wildCard="*" singleChar="?" escape="!"><ogc:PropertyName>yol_adi</ogc:PropertyName><ogc:Literal>*Cad*</ogc:Literal></ogc:PropertyIsLike></ogc:Filter>':'')+'<TextSymbolizer><Label><ogc:PropertyName>yol_adi</ogc:PropertyName></Label><Font><CssParameter name="font-size">'+f+'</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><LinePlacement/></LabelPlacement><Fill><CssParameter name="fill">#0b3d91</CssParameter></Fill><VendorOption name="followLine">true</VendorOption><VendorOption name="repeat">'+r+'</VendorOption>'+(c?'':'<VendorOption name="maxDisplacement">40</VendorOption><VendorOption name="group">yes</VendorOption>')+'</TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
+const roadSLD=(a,b,f,r,c)=>'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>008_kentrehberi_yol</Name><UserStyle>'+(a?'<FeatureTypeStyle><Rule><LineSymbolizer><Stroke><CssParameter name="stroke">#c3cad6</CssParameter><CssParameter name="stroke-width">'+a+'</CssParameter></Stroke></LineSymbolizer><LineSymbolizer><Stroke><CssParameter name="stroke">#fff</CssParameter><CssParameter name="stroke-width">'+b+'</CssParameter></Stroke></LineSymbolizer></Rule></FeatureTypeStyle>':'')+'<FeatureTypeStyle><Rule>'+(c?'<ogc:Filter><ogc:PropertyIsLike wildCard="*" singleChar="?" escape="!"><ogc:PropertyName>yol_adi</ogc:PropertyName><ogc:Literal>*Cad*</ogc:Literal></ogc:PropertyIsLike></ogc:Filter>':'')+'<TextSymbolizer><Label><ogc:PropertyName>yol_adi</ogc:PropertyName></Label><Font><CssParameter name="font-size">'+f+'</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><LinePlacement/></LabelPlacement><Fill><CssParameter name="fill">#0b3d91</CssParameter></Fill><VendorOption name="followLine">true</VendorOption><VendorOption name="repeat">'+r+'</VendorOption>'+(c?'':'<VendorOption name="maxDisplacement">40</VendorOption><VendorOption name="group">yes</VendorOption>')+'</TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
 /* yollar: her zoomda aynı stil */
-const RZ={13:[0.8,0.3,13,400,1],14:[1,0.4,14,400,1],15:[1.2,0.6,15,350,1],16:[1.6,1,15,320,0],17:[2.6,1.8,16,280,0],18:[5,3.5,16,260,0]}; /* en yakın görünümün küçültülmüş hali: çizgiler haritayla orantılı incelir */
-const RoadL=L.TileLayer.WMS.extend({getTileUrl(c){const z=RZ[c.z]||[10,7,16,250,0];this.wmsParams.SLD_BODY=roadSLD(...z);return L.TileLayer.WMS.prototype.getTileUrl.call(this,c);}});
+const RZ={13:[0,0,13,400,1],14:[0,0,14,400,1],15:[0,0,15,350,1],16:[0,0,15,320,0],17:[0,0,16,280,0]}; /* çizgiler artık telefonda çiziliyor (vektör); buradan sadece yol adları */
+const RoadL=L.TileLayer.WMS.extend({getTileUrl(c){const z=RZ[c.z]||[0,0,16,250,0];this.wmsParams.SLD_BODY=roadSLD(...z);return L.TileLayer.WMS.prototype.getTileUrl.call(this,c);}});
 new RoadL(WMS,{zIndex:2.5,layers:'008_kentrehberi_yol',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,updateWhenZooming:false,keepBuffer:1,minZoom:13,maxZoom:20,SLD_BODY:roadSLD(10,7,16,250,0)}).addTo(map);
 /* bina adları (belediye yapı katmanı, yapi_adi): yakın zoomda büyük ve kalın */
 L.tileLayer.wms(WMS,{zIndex:2.7,layers:'004_kentrehberi_yapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:18,
@@ -199,6 +200,12 @@ L.tileLayer.wms(WMS,{zIndex:2.7,layers:'004_kentrehberi_yapi',styles:'',format:'
 /* diğer mahallelerin numaraları: soluk gri, küçük */
 const ko=L.tileLayer.wms(WMS,{zIndex:3,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:18,SLD_BODY:SLDH+SLDT});
 const kl=L.tileLayer.wms(WMS,{zIndex:4,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:18,SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT}).addTo(map);
+/* numaralar, aynı karedeki bina çizimi gelmeden görünmesin */
+const bDone=new Set(),gWait=new Map(),tk=c=>c.x+':'+c.y+':'+c.z;
+bld.on('tileload',e=>{const k=tk(e.coords);bDone.add(k);(gWait.get(k)||[]).forEach(t=>t.style.visibility='');gWait.delete(k);});
+bld.on('tileunload',e=>bDone.delete(tk(e.coords)));
+function gate(l){l.on('tileload',e=>{const k=tk(e.coords);if(bDone.has(k))return;const t=e.tile;t.style.visibility='hidden';if(!gWait.has(k))gWait.set(k,[]);gWait.get(k).push(t);setTimeout(()=>{t.style.visibility='';},20000);});}
+gate(ko);gate(kl);
 function kapiFor(list){ /* seçili mahalle(ler) kırmızı, diğerleri gri — süzme CQL_FILTER ile (kısa URL) */
   if(!Array.isArray(list))list=list?[list]:[];
   const inq=list.map(m=>"'"+m.replace(/'/g,"''")+"'").join(',');
@@ -319,7 +326,7 @@ $('plock').onclick=()=>{const l=MAHS.filter(m=>pickSel.has(m));if(l.length<2)ret
   {const rg=regions().filter(r=>r.n!==n);rg.unshift({n,l});store.set('kb-regions',rg.slice(0,8));}
   $('pname').value='';$('pick').hidden=true;setSel(l);};
 $('ref').onclick=()=>sel.length&&activate(sel,true);
-$('packrow').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pkx'){pack=null;store.set('kb-pack',null);drawPack();return;}if(b.dataset.pm&&b.dataset.pm!==mah)activate([b.dataset.pm]);};
+$('packrow').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pkx'){pack=null;store.set('kb-pack',null);drawPack();syncRoads();return;}if(b.dataset.pm&&b.dataset.pm!==mah)activate([b.dataset.pm]);};
 $('ref2').onclick=()=>{$('pick').hidden=true;sel.length&&activate(sel,true);};
 function setMah(m,force){return setSel([m],force);}
 async function loadMah(m,force){
@@ -339,6 +346,28 @@ function drawPack(){
   const el=$('packrow');if(!pack){el.hidden=true;el.innerHTML='';return;}
   el.hidden=false;el.innerHTML='<span class="pk">Paket</span>'+pack.map(m=>'<button type="button" data-pm="'+esc(m)+'" class="'+(m===mah?'on':'')+'">'+esc(tc(m))+'</button>').join('')+'<button type="button" class="pkx" id="pkx" aria-label="Paketi kapat">✕</button>';
 }
+
+/* yollar: paketteki/seçili mahallelerin yol çizgileri telefona iner, harita kendimiz çizilir (akıcı, her zoomda aynı) */
+const roadR=L.canvas({pane:'roads',padding:0.6});const roadG=L.layerGroup().addTo(map);const roadOn=new Map();
+const rw=()=>{const z=map.getZoom(),f=Math.pow(2,z-19);return [Math.max(1,10*f),Math.max(0.6,7*f)];};
+async function roadData(mid){
+  const key='kb-yol-'+mid;try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<7*864e5)return c.l;}catch(e){}
+  const r=await fetch(API2+'collection=public.ykr_yol&limit=3000&properties=yol_adi&filter='+encodeURIComponent('mahalle_id='+(+mid)));if(!r.ok)throw 0;const j=await r.json();
+  const l=[];j.features.forEach(f=>{const g=f.geometry;if(!g)return;(g.type==='LineString'?[g.coordinates]:g.coordinates).forEach(cs=>l.push(cs.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)])));});
+  try{localStorage.setItem(key,JSON.stringify({t:Date.now(),l}));}catch(e){}return l;
+}
+async function syncRoads(){
+  const names=[...new Set([...(pack||[]),...(sel||[])])];const want=new Set();
+  for(const m of names){try{const d=await loadMah(m);if(d&&d.mid!=null)want.add(String(d.mid));}catch(e){}}
+  for(const [mid,g] of roadOn)if(!want.has(mid)){roadG.removeLayer(g);roadOn.delete(mid);}
+  const ks=Object.keys(localStorage).filter(x=>x.startsWith('kb-yol-')&&!want.has(x.slice(7)));if(ks.length>4)ks.forEach(x=>localStorage.removeItem(x));
+  const [w1,w2]=rw();
+  for(const mid of want){if(roadOn.has(mid))continue;try{const l=await roadData(mid);
+    const g=L.layerGroup([L.polyline(l,{renderer:roadR,color:'#c3cad6',weight:w1,lineCap:'round',lineJoin:'round',interactive:false}),L.polyline(l,{renderer:roadR,color:'#fff',weight:w2,lineCap:'round',lineJoin:'round',interactive:false})]);
+    roadOn.set(mid,g);g.addTo(roadG);}catch(e){}}
+}
+map.on('zoomend',()=>{const [w1,w2]=rw();roadOn.forEach(g=>{const ls=g.getLayers();ls[0].setStyle({weight:w1});ls[1].setStyle({weight:w2});});});
+
 async function activate(list,force){
   sel=list.slice();mah=sel[0];cur=null;highlight('');kapiFor(sel);store.set('kb-sel',sel);store.set('kb-mah',mah);
   $('mbtn').textContent=(sel.length>1?'Bölge ('+sel.length+')':tc(mah))+' ▾';$('q').disabled=true;$('q').value='';$('sug').innerHTML='';
@@ -350,7 +379,7 @@ async function activate(list,force){
     data={k:[],polys:[],poly:[],mids:{}};
     ds.forEach((d,i)=>{const m=sel[i];for(const k of d.k)data.k.push([k[0],k[1],k[2],k[3],m]);if(d.poly){data.polys.push({n:m,p:d.poly});data.poly.push(...d.poly);}data.mids[m]=d.mid;});
     if(!data.poly.length)data.poly=null;
-    ready(true);
+    ready(true);syncRoads();
     if(pack)setTimeout(()=>pack.filter(m=>m!==mah).forEach(m=>loadMah(m).catch(()=>{})),1500);
   }catch(e){showTip('Sokak listesi indirilemedi (internet?). Haritayı yine de kullanabilirsin.');$('stat').textContent='';$('ref').hidden=false;}
 }
