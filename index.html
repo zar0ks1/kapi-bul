@@ -39,6 +39,23 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .sug:empty{display:none}
 .sug button{flex:none;min-height:36px;font-size:15px;background:#fff;color:var(--blue)}
 .sug .poi{background:#fff4e0;color:#7a3d00}
+.sug .alt{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--ink);border:2px solid #d93025;text-align:left;line-height:1.1;padding:4px 10px}
+.sug .alt .ax{color:#d93025;font-size:16px}
+.sug .alt b{display:block;font-size:15px}
+.sug .alt small{display:block;color:#d93025;font-weight:700;font-size:12px}
+.packrow{display:flex;gap:6px;overflow-x:auto;margin-top:6px;align-items:center;scrollbar-width:none}
+.packrow[hidden]{display:none}
+.packrow .pk{flex:none;font-size:12px;opacity:.85}
+.packrow button{flex:none;min-height:34px;font-size:15px;padding:0 10px;background:#ffffff26;border:1.5px solid #fff6}
+.packrow button.on{background:#fff;color:var(--blue);border-color:#fff}
+.packrow .pkx{background:transparent;border:0;opacity:.8}
+.pfoot{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
+.pfoot[hidden]{display:none}
+.pfoot input{border:1.5px solid var(--line)}
+.rg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.rgi{display:inline-flex;gap:2px}
+.plist .rgb{background:#fff4e0;color:#7a3d00;border-color:#f0c78a}
+.plist .rgx{width:40px;justify-content:center;padding:0}
 .sug .gsrc{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;background:#e8f0fe;color:#1a56c4;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
 #map{flex:1;min-height:0;background:#eef1f5}
 .fab{position:absolute;right:10px;z-index:900;width:48px;height:48px;padding:0;border-radius:50%;background:var(--card);color:var(--blue);box-shadow:0 2px 8px #0004;font-size:22px}
@@ -89,6 +106,7 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
     <input id="q" placeholder="Sokak ve no, ya da yer adı" autocomplete="off" enterkeyhint="search" disabled>
     <button class="ovb" id="ovb" type="button" aria-label="Genel görünüm: seçimleri temizle, mahalleleri göster" title="Genel görünüm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 3 5.5v15L9 18l6 2.5 6-2.5v-15L15 5.5 9 3z"/><path d="M9 3v15M15 5.5v15"/></svg></button>
   </div>
+  <div class="packrow" id="packrow" hidden></div>
   <div class="sug" id="sug"></div>
   <div class="st"><span id="stat">Mahalleyi seç.</span><button type="button" id="ref" hidden>Yenile</button></div>
 </div>
@@ -99,8 +117,10 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
   <button class="fab" id="loc" type="button" aria-label="Konumum">◎</button>
 </div>
 <div class="pick" id="pick" hidden>
-  <div class="ph"><input id="pq" placeholder="Mahalle ara…" autocomplete="off"><button type="button" class="ghost" id="ref2">Yenile</button><button type="button" class="ghost" id="pclose">Kapat</button></div>
+  <div class="ph"><input id="pq" placeholder="Mahalle ara…" autocomplete="off"><button type="button" class="ghost" id="pmode">Paket yap</button><button type="button" class="ghost" id="pclose">Kapat</button></div>
   <div class="plist" id="plist"></div>
+  <div class="pfoot" id="pfoot" hidden><input id="pname" placeholder="Paket adı (ör. Sabah turu)" autocomplete="off"><button type="button" id="plock">Paketi aç</button></div>
+  <div style="padding:0 12px"><button type="button" class="ghost" id="ref2" style="min-height:36px;font-size:13px">Seçili mahalleyi yenile</button></div>
   <p id="arsiv" style="margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut);border-top:1px solid var(--line)"></p>
 </div>
 <div class="sheet" id="sheet" hidden></div>
@@ -140,10 +160,11 @@ L.tileLayer.wms(WMS,{zIndex:2.5,layers:'008_kentrehberi_yol',styles:'',format:'i
 /* diğer mahallelerin numaraları: soluk gri, küçük */
 const ko=L.tileLayer.wms(WMS,{zIndex:3,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:17,SLD_BODY:SLDH+SLDT});
 const kl=L.tileLayer.wms(WMS,{zIndex:4,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:17,SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT}).addTo(map);
-function kapiFor(m){ /* sadece seçili mahallenin güncel numaraları */
-  const f=m?'<ogc:Filter><ogc:PropertyIsEqualTo><ogc:PropertyName>mahalle_adi</ogc:PropertyName><ogc:Literal>'+xe(m)+'</ogc:Literal></ogc:PropertyIsEqualTo></ogc:Filter>':'';
-  kl.setParams({SLD_BODY:SLDH+f+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT});
-  if(m){ko.setParams({SLD_BODY:SLDH+'<ogc:Filter><ogc:PropertyIsNotEqualTo><ogc:PropertyName>mahalle_adi</ogc:PropertyName><ogc:Literal>'+xe(m)+'</ogc:Literal></ogc:PropertyIsNotEqualTo></ogc:Filter>'+DOT(5,'#8a94a6')+LBL(12,'#6b7487','#ffffff',4)+SLDT});if(!map.hasLayer(ko))ko.addTo(map);}
+function kapiFor(list){ /* seçili mahalle(ler) kırmızı, diğerleri gri — süzme CQL_FILTER ile (kısa URL) */
+  if(!Array.isArray(list))list=list?[list]:[];
+  const inq=list.map(m=>"'"+m.replace(/'/g,"''")+"'").join(',');
+  kl.setParams({SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT,CQL_FILTER:list.length?'mahalle_adi IN ('+inq+')':'INCLUDE'});
+  if(list.length){ko.setParams({SLD_BODY:SLDH+DOT(5,'#8a94a6')+LBL(12,'#6b7487','#ffffff',4)+SLDT,CQL_FILTER:'NOT (mahalle_adi IN ('+inq+'))'});if(!map.hasLayer(ko))ko.addTo(map);}
   else if(map.hasLayer(ko))map.removeLayer(ko);
 }
 /* aranan numara vurgusu (güncel veriden) */
@@ -200,7 +221,7 @@ const TY={Cadde:'Cad.',Sokak:'Sk.',Bulvar:'Blv.',Meydan:'Mey.',Küme:'Küme Evle
 async function streetLines(s){
   const b=s.n.replace(/\.$/,'');const q=x=>"'"+x.replace(/'/g,"''")+"'";
   const nameF=/^\d+$/.test(b)?`(yol_adi=${q(b)} OR yol_adi ILIKE ${q(b+'.%')} OR yol_adi ILIKE ${q(b+' %')})`:`yol_adi ILIKE ${q(s.n+' %')}`;
-  const f=nameF+(data&&data.mid!=null?' AND mahalle_id='+(+data.mid):'');
+  const mid=data&&data.mids?data.mids[s.m]:null;const f=nameF+(mid!=null?' AND mahalle_id='+(+mid):'');
   try{const r=await fetch(API2+'collection=public.ykr_yol&limit=50&filter='+encodeURIComponent(f));const j=await r.json();
     const c=L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(1);
     const fs=j.features.filter(x=>x.geometry);
@@ -220,36 +241,88 @@ function drawDoors(){
 }
 map.on('zoomend',drawDoors);
 
-let mah=store.get('kb-mah'),data=null,streets=[];
-function drawPick(){const f=fold($('pq').value);$('plist').innerHTML=MAHS.filter(m=>!f||fold(m).includes(f)).map(m=>'<button type="button" data-m="'+esc(m)+'" class="'+(m===mah?'on':'')+'">'+esc(m)+'</button>').join('');}
-$('mbtn').onclick=()=>{$('pick').hidden=false;$('pq').value='';drawPick();$('pq').focus();};
+let sel=store.get('kb-sel')||(store.get('kb-mah')?[store.get('kb-mah')]:[]);sel=sel.filter(m=>MAHS.includes(m));
+let mah=sel[0]||null,data=null,streets=[];
+let pack=store.get('kb-pack');if(!Array.isArray(pack)||pack.length<2)pack=null;
+/* bölge paketi: birden fazla mahalle seçip birlikte kilitleme; kayıtlı bölgeler */
+let multi=false,pickSel=new Set();
+const regions=()=>store.get('kb-regions')||[];
+function drawPick(){
+  const f=fold($('pq').value);
+  let h='';
+  const rg=regions();
+  if(!f&&rg.length)h+='<div class="rg">'+rg.map((r,i)=>'<span class="rgi"><button type="button" class="rgb" data-r="'+i+'">★ '+esc(r.n)+' <small>('+r.l.length+')</small></button><button type="button" class="rgx" data-rx="'+i+'" aria-label="Sil">✕</button></span>').join('')+'</div>';
+  h+=MAHS.filter(m=>!f||fold(m).includes(f)).map(m=>{const on=multi?pickSel.has(m):sel.length===1&&sel[0]===m;return '<button type="button" data-m="'+esc(m)+'" class="'+(on?'on':'')+'">'+(multi?(pickSel.has(m)?'☑ ':'☐ '):'')+esc(m)+'</button>';}).join('');
+  $('plist').innerHTML=h;
+  $('pfoot').hidden=!multi;$('pmode').textContent=multi?'Vazgeç':'Paket yap';
+  $('plock').textContent='Paketi aç ('+pickSel.size+')';$('plock').disabled=pickSel.size<2;
+}
+$('mbtn').onclick=()=>{$('pick').hidden=false;$('pq').value='';multi=false;pickSel=new Set(pack||[]);drawPick();};
 $('pclose').onclick=()=>{$('pick').hidden=true;};
 $('pq').oninput=drawPick;
-$('plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('pick').hidden=true;setMah(b.dataset.m);};
-$('ref').onclick=()=>mah&&setMah(mah,true);
-$('ref2').onclick=()=>{$('pick').hidden=true;mah&&setMah(mah,true);};
-
-async function setMah(m,force){
-  mah=m;cur=null;highlight('');kapiFor(m);store.set('kb-mah',m);$('mbtn').textContent=tc(m)+' ▾';$('q').disabled=true;$('q').value='';$('sug').innerHTML='';
-  const c=!force&&store.get('kb-p4-'+m);
-  if(c){data=c;ready(true);return;}
-  $('stat').textContent='Sokaklar yükleniyor…';
+$('pmode').onclick=()=>{multi=!multi;pickSel=new Set(multi?(pack||sel):[]);drawPick();};
+$('plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.r!=null){const r=regions()[+b.dataset.r];$('pick').hidden=true;setSel(r.l);return;}
+  if(b.dataset.rx!=null){const rg=regions();rg.splice(+b.dataset.rx,1);store.set('kb-regions',rg);drawPick();return;}
+  const m=b.dataset.m;if(!m)return;
+  if(multi){pickSel.has(m)?pickSel.delete(m):pickSel.add(m);drawPick();return;}
+  $('pick').hidden=true;setSel([m]);};
+$('plock').onclick=()=>{const l=MAHS.filter(m=>pickSel.has(m));if(l.length<2)return;const n=$('pname').value.trim()||('Paket '+(regions().length+1));
+  {const rg=regions().filter(r=>r.n!==n);rg.unshift({n,l});store.set('kb-regions',rg.slice(0,8));}
+  $('pname').value='';$('pick').hidden=true;setSel(l);};
+$('ref').onclick=()=>sel.length&&activate(sel,true);
+$('packrow').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pkx'){pack=null;store.set('kb-pack',null);drawPack();return;}if(b.dataset.pm&&b.dataset.pm!==mah)activate([b.dataset.pm]);};
+$('ref2').onclick=()=>{$('pick').hidden=true;sel.length&&activate(sel,true);};
+function setMah(m,force){return setSel([m],force);}
+async function loadMah(m,force){
+  const c=!force&&store.get('kb-p4-'+m);if(c)return c;
+  const r=await fetch(OLD+encodeURIComponent("mahalle_adi='"+m.replace(/'/g,"''")+"'"));if(!r.ok)throw 0;
+  const j=await r.json();
+  const d={t:Date.now(),mid:j.features[0]?.properties.mahalle_id??null,k:j.features.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6),String(f.properties.kapi_no||'')])};
+  try{const pr=await fetch(API2+'collection=public.ykr_mahalle&limit=2&filter='+encodeURIComponent("adi='"+m.replace(/'/g,"''")+"'"));const pj=await pr.json();d.poly=pj.features[0]?mp(pj.features[0].geometry).map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)]))):null;}catch(e){d.poly=null;}
+  store.set('kb-p4-'+m,d);return d;
+}
+function setSel(list,force){
+  if(list.length>1){pack=list.slice();store.set('kb-pack',pack);}
+  else if(pack&&!pack.includes(list[0])){pack=null;store.set('kb-pack',null);}
+  drawPack();return activate([list[0]],force);
+}
+function drawPack(){
+  const el=$('packrow');if(!pack){el.hidden=true;el.innerHTML='';return;}
+  el.hidden=false;el.innerHTML='<span class="pk">Paket</span>'+pack.map(m=>'<button type="button" data-pm="'+esc(m)+'" class="'+(m===mah?'on':'')+'">'+esc(tc(m))+'</button>').join('')+'<button type="button" class="pkx" id="pkx" aria-label="Paketi kapat">✕</button>';
+}
+async function activate(list,force){
+  sel=list.slice();mah=sel[0];cur=null;highlight('');kapiFor(sel);store.set('kb-sel',sel);store.set('kb-mah',mah);
+  $('mbtn').textContent=(sel.length>1?'Bölge ('+sel.length+')':tc(mah))+' ▾';$('q').disabled=true;$('q').value='';$('sug').innerHTML='';
+  drawPack();
   try{
-    const r=await fetch(OLD+encodeURIComponent("mahalle_adi='"+m.replace(/'/g,"''")+"'"));
-    if(!r.ok)throw 0;
-    const j=await r.json();
-    data={t:Date.now(),mid:j.features[0]?.properties.mahalle_id??null,k:j.features.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6),String(f.properties.kapi_no||'')])};
-    try{const pr=await fetch(API2+'collection=public.ykr_mahalle&limit=2&filter='+encodeURIComponent("adi='"+m.replace(/'/g,"''")+"'"));const pj=await pr.json();data.poly=pj.features[0]?mp(pj.features[0].geometry).map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)]))):null;}catch(e){data.poly=null;}
-    const ks=Object.keys(localStorage).filter(x=>(x.startsWith('kb-p-')||x.startsWith('kb-p4-'))&&x!=='kb-p4-'+m);if(ks.length>3)ks.forEach(k=>localStorage.removeItem(k));
-    store.set('kb-p4-'+m,data);ready(true);
+    const ds=await Promise.all(sel.map(m=>loadMah(m,force)));
+    /* önbellek temizliği: seçili olmayanlardan en fazla 2 tane kalsın */
+    const keep=new Set([...(sel||[]),...(pack||[])].map(m=>'kb-p4-'+m));const ks=Object.keys(localStorage).filter(x=>x.startsWith('kb-p4-')&&!keep.has(x));if(ks.length>2)ks.forEach(k=>localStorage.removeItem(k));
+    data={k:[],polys:[],poly:[],mids:{}};
+    ds.forEach((d,i)=>{const m=sel[i];for(const k of d.k)data.k.push([k[0],k[1],k[2],k[3],m]);if(d.poly){data.polys.push({n:m,p:d.poly});data.poly.push(...d.poly);}data.mids[m]=d.mid;});
+    if(!data.poly.length)data.poly=null;
+    ready(true);
+    if(pack)setTimeout(()=>pack.filter(m=>m!==mah).forEach(m=>loadMah(m).catch(()=>{})),1500);
   }catch(e){showTip('Sokak listesi indirilemedi (internet?). Haritayı yine de kullanabilirsin.');$('stat').textContent='';$('ref').hidden=false;}
 }
 function ready(fly){
-  const by=new Map();for(const k of data.k){if(!by.has(k[0]))by.set(k[0],[]);by.get(k[0]).push([k[1],k[2],k[3]]);}
-  streets=[...by].map(([n,pts])=>({n,disp:/^\d+\.?$/.test(n)?n.replace(/\.$/,'')+'. Sokak':tc(n),f:fold(n.replace(/\.$/,'')),w:fold(n).split(' '),pts}));
-  $('stat').textContent=streets.length+' sokak · haritadaki numaralar güncel';$('ref').hidden=false;$('q').disabled=false;
+  const by=new Map();for(const k of data.k){const key=k[4]+'|'+k[0];if(!by.has(key))by.set(key,{n:k[0],m:k[4],pts:[]});by.get(key).pts.push([k[1],k[2],k[3]]);}
+  const many=sel.length>1;
+  streets=[...by.values()].map(({n,m,pts})=>({n,m,disp:/^\d+\.?$/.test(n)?n.replace(/\.$/,'')+'. Sokak':tc(n),tag:many?tc(m):'',f:fold(n.replace(/\.$/,'')),w:fold(n).split(' '),pts}));
+  $('stat').textContent=streets.length+' sokak';$('ref').hidden=false;$('q').disabled=false;
   if(fly&&data.k.length){map.fitBounds(L.latLngBounds(data.k.map(k=>[k[1],k[2]])),{maxZoom:17});}
-  drawDoors();maskMode=data.poly?'mah':null;maskLines=null;drawMask();
+  drawDoors();
+}
+function mkStreets(k,m){const by=new Map();for(const x of k){if(!by.has(x[0]))by.set(x[0],[]);by.get(x[0]).push([x[1],x[2],x[3]]);}
+  return [...by].map(([n,pts])=>({n,m,disp:/^\d+\.?$/.test(n)?n.replace(/\.$/,'')+'. Sokak':tc(n),tag:'',f:fold(n.replace(/\.$/,'')),w:fold(n).split(' '),pts}));}
+const packIdx={};
+function packSearch(st){
+  const out=[];
+  for(const m of pack){if(m===mah)continue;
+    if(!packIdx[m]){const d=store.get('kb-p4-'+m);if(!d){loadMah(m).catch(()=>{});continue;}packIdx[m]=mkStreets(d.k,m);}
+    for(const s of packIdx[m]){const sc=score(st,s);if(sc>=60)out.push({s,m,sc});}}
+  return out.sort((a,b)=>b.sc-a.sc).slice(0,5);
 }
 function score(q,s){if(s.f===q)return 100;if(s.f.startsWith(q))return 90;if(q.split(' ').every(t=>s.w.some(w=>w.startsWith(t))))return 80;if(s.f.includes(q))return 70;const L=q.length>=7?2:1;let b=99;for(const w of [s.f,...s.w])b=Math.min(b,lev(q,w),lev(q,w.slice(0,q.length)));return b<=L?60-b*10:-1;}
 function parseQ(){
@@ -267,7 +340,10 @@ $('q').addEventListener('input',()=>{
   if(!st){$('sug').innerHTML='';return;}
   const r=streets.map(s=>({s,sc:score(st,s)})).filter(x=>x.sc>=0).sort((a,b)=>b.sc-a.sc).slice(0,8);
   window._sg=r;
-  $('sug').innerHTML=r.map((x,i)=>'<button type="button" data-i="'+i+'">'+esc(x.s.disp)+'</button>').join('')+'<span id="poiS"></span>';
+  /* aktif mahallede yoksa paketteki diğer mahallelere bak: kırmızı ❗ ve mahalle adıyla göster */
+  let alt=[];if(!r.length&&pack)alt=packSearch(st);window._alt=alt;
+  $('sug').innerHTML=r.map((x,i)=>'<button type="button" data-i="'+i+'">'+esc(x.s.disp)+(x.s.tag?' <small>· '+esc(x.s.tag)+'</small>':'')+'</button>').join('')
+    +alt.map((x,i)=>'<button type="button" class="alt" data-a="'+i+'"><span class="ax">❗</span><span><b>'+esc(x.s.disp)+'</b><small>'+esc(tc(x.m))+' Mah.</small></span></button>').join('')+'<span id="poiS"></span>';
   clearTimeout(poiT);const raw=$('q').value.trim();
   const letters=(raw.match(/\p{L}/gu)||[]).length;
   if(letters>=3)poiT=setTimeout(()=>poiSearch(raw),350);
@@ -298,7 +374,8 @@ $('q').addEventListener('focus',()=>{if(!justChose)setTimeout(()=>$('q').select(
 $('q').addEventListener('blur',()=>{setTimeout(()=>{window.scrollTo(0,0);map.invalidateSize();},120);});
 window.addEventListener('resize',()=>{window.scrollTo(0,0);});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){if(cur){$('q').blur();}else if(window._sg&&window._sg.length){go(window._sg[0].s,true);}}});
-$('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p!=null){goPoi(window._poi[+b.dataset.p]);return;}go(window._sg[+b.dataset.i].s,true);};
+$('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p!=null){goPoi(window._poi[+b.dataset.p]);return;}
+  if(b.dataset.a!=null){const x=window._alt[+b.dataset.a];const raw=$('q').value;activate([x.m]).then(()=>{const s2=streets.find(z=>z.n===x.s.n);if(s2){$('q').value=raw;go(s2,true);showTip('<b style="color:#c4320a">❗ '+esc(tc(x.m))+'</b> mahallesine geçildi; sokak orada bulundu.',6000);}});return;}go(window._sg[+b.dataset.i].s,true);};
 function goPoi(x){$('q').blur();$('sug').innerHTML='';cur=null;maskMode=null;drawMask();highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tcp(x.n));}
 const area=L.circle([0,0],{radius:22,color:'#1a4c9c',weight:3,dashArray:'6 6',fill:false,interactive:false});
 function go(s,fromChip){
@@ -319,9 +396,9 @@ function goNo(s,no,first){
   lastNo=up(no||'');noUsed=false;lastNoQ=lastNo;highlight(lastNo,s.n);
   if(no){
     const n=parseInt(no,10);
-    let hit=s.pts.find(p=>up(p[2])===lastNo)||null;
+    let hit=s.pts.find(p=>up(p[2])===lastNo)||null;const exact=!!hit;
     if(!hit&&!isNaN(n))hit=[...s.pts].sort((a,b)=>Math.abs((parseInt(a[2],10)||1e6)-n)-Math.abs((parseInt(b[2],10)||1e6)-n))[0];
-    if(hit){map.setView([hit[0],hit[1]],18);
+    if(hit){map.setView([hit[0],hit[1]],exact?19:18,{animate:true}); /* kesin eşleşme: kapıya ortala, yakın zoom */
       showTip('<b style="color:#f08a00">●</b> Turuncu: şu an numarası <b>'+esc(lastNo)+'</b> olan kapı. <b style="color:#7b2cbf">●</b> Mor: eski numarası <b>'+esc(lastNo)+'</b> olan kapı (üstünde yeni numarası). İkisi de çıkarsa paket eski adresle yazılmış olabilir; emin değilsen alıcıyı ara.',9000);drawDoors();return;}
   }
   if(first){map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
@@ -346,7 +423,7 @@ let chooseSeq=0;
 async function choose(ll,snap){
   pin.setLatLng(ll).addTo(map).bringToFront();
   const pt=[ll.lat,ll.lng],my=++chooseSeq;
-  const info={mah:(data&&data.poly)?(inPoly(pt,data.poly)?mah:''):mah,street:'',bina:'',no:noUsed?'':lastNo};noUsed=true;
+  const hitP=data&&data.polys&&data.polys.find(x=>inPoly(pt,x.p));const info={mah:hitP?hitP.n:(data&&data.polys&&data.polys.length?'':mah),street:'',bina:'',no:noUsed?'':lastNo};noUsed=true;
   if(snap&&cur)info.street=/^\d+\.?$/.test(cur.n)?cur.n.replace(/\.$/,'')+'. Sokak':tc(cur.n)+(lastType?' '+lastType:'');
   info.pending=!info.street;
   sheet(ll,snap,null,info);
@@ -461,7 +538,7 @@ window.addEventListener('online',()=>showTip('İnternet geldi: güncel veriye d�
 $('mbtn').addEventListener('click',arsiv);
 showTip($('tip').innerHTML);
 if(!navigator.onLine)showTip('İnternet yok: daha önce baktığın yerler telefondaki arşivden gösteriliyor.',8000);
-if(mah&&MAHS.includes(mah))setMah(mah);else{$('pick').hidden=false;drawPick();}
+if(mah&&MAHS.includes(mah)){drawPack();activate([mah]);}else{$('pick').hidden=false;drawPick();}
 }
 </script>
 </body>
