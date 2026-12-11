@@ -372,6 +372,13 @@ function streetLabel(){
   if(/^\d+\.?$/.test(cur.n))return cur.n.replace(/\.$/,'')+'. Sokak';
   return tc(cur.n)+(lastType?' '+lastType:'');
 }
+const isAnd=/Android/i.test(navigator.userAgent),isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function yxUrl(lat,lon){
+  const q='rtext=~'+lat+','+lon+'&rtt=auto';
+  if(isAnd)return 'intent://maps.yandex.ru/?'+q+'#Intent;scheme=yandexmaps;package=ru.yandex.yandexmaps;S.browser_fallback_url='+encodeURIComponent('https://yandex.com.tr/maps/?'+q)+';end';
+  if(isIOS)return 'yandexmaps://maps.yandex.ru/?'+q;
+  return 'https://yandex.com.tr/maps/?'+q;
+}
 function sheet(ll,snap,title,info){
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),p=lat+','+lon;
   info=info||{mah,street:streetLabel(),bina:'',no:lastNo};
@@ -379,8 +386,8 @@ function sheet(ll,snap,title,info){
   const head=title?'<span class="adr">'+esc(title)+'</span>':'<span class="adr">'+esc(mh)+(st?' '+esc(st):(info.pending?' <span class="hint">yol bulunuyor…</span>':''))+(info.no?' No: '+esc(info.no):'')+'</span>'+(info.no?' <span class="hint">(paketteki no)</span>':'')
     +(info.bina?'<br><span class="hint">'+esc(info.bina)+'</span>':'');
   $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p><button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
-  +'<div class="nav"><a class="btn y" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navi</a><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving">Google</a><a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a><button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
-  +'<div class="extra" id="ex" hidden><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex Haritalar</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
+  +'<div class="nav"><a class="btn y" href="'+yxUrl(lat,lon)+'">Yandex</a><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving">Google</a><a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a><button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
+  +'<div class="extra" id="ex" hidden><a class="btn ghost" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navigasyon</a><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex (tarayıcı)</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
   $('sheet').hidden=false;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');
   const full=()=>title?title+' Çarşamba/Samsun':[mh,st,info.no?'No: '+info.no:'',info.bina?'('+info.bina+')':'','Çarşamba/Samsun'].filter(Boolean).join(' ');
   $('sx').onclick=()=>{$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');};
