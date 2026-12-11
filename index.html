@@ -154,7 +154,7 @@ function highlight(no,street){
   const P=n=>'<ogc:PropertyName>'+n+'</ogc:PropertyName>';
   const eq=(n,v)=>'<ogc:PropertyIsEqualTo>'+P(n)+'<ogc:Literal>'+xe(v)+'</ogc:Literal></ogc:PropertyIsEqualTo>';
   let c=eq('kapi_no',no),c2=eq('eski_kapi_no',no),yf='';
-  if(street){const b=street.replace(/\.$/,'').slice(0,14).trim();
+  if(street){let b=street.replace(/\.$/,'').slice(0,14).trim();while(b.length>3&&encodeURIComponent(b).length>24)b=b.slice(0,-1).trim(); /* URL sınırı (~2000) için kısalt */
     const y=/^\d+$/.test(b)?'<ogc:Or>'+eq('yol_adi',b)+eq('yol_adi',b+'.')+'</ogc:Or>':'<ogc:PropertyIsLike wildCard="*" singleChar="?" escape="!">'+P('yol_adi')+'<ogc:Literal>*'+xe(b)+'*</ogc:Literal></ogc:PropertyIsLike>';
     yf=y;c='<ogc:And>'+c+y+'</ogc:And>';c2='<ogc:And>'+c2+y+'</ogc:And>';}
   const lab='<TextSymbolizer><Label>'+P('kapi_no')+'</Label><Font><CssParameter name="font-size">17</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX><AnchorPointY>0.5</AnchorPointY></AnchorPoint></PointPlacement></LabelPlacement><Fill><CssParameter name="fill">#ffffff</CssParameter></Fill></TextSymbolizer>';
