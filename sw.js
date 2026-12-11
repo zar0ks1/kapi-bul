@@ -3,7 +3,7 @@
    - Belediye harita görüntüleri ve sokak verileri: önce ağ (güncel), başarılıysa kopyayı yenile;
      ağ yoksa ya da yavaşsa telefondaki kopya
    Sadece kullanıcının zaten görüntülediği parçalar kaydedilir; toplu indirme yapılmaz. */
-const SHELL = 'kb-shell-v5';
+const SHELL = 'kb-shell-v6';
 const TILES = 'kb-tiles-v4';
 const DATA = 'kb-data-v1';
 const MAX_TILES = 120; /* 1024 px parçalar: her biri eskisinin 4 katı alan */ /* Android Chrome her parçayı ~7 MB sayıyor; son baktığın ~300 parça saklanır */
@@ -20,7 +20,7 @@ function keepTile(u) {
   const sld = u.searchParams.get('SLD_BODY') || '';
   if (sld.includes('eski_kapi_no') || sld.includes('<ogc:PropertyName>kapi_no</ogc:PropertyName><ogc:Literal>')) return false;
   /* yalnız seçili mahallenin kapı numaraları katmanı */
-  if (!(sld.includes('<ogc:PropertyIsEqualTo><ogc:PropertyName>mahalle_adi</ogc:PropertyName>'))) return false;
+  if (!(u.searchParams.get('CQL_FILTER') || '').startsWith('mahalle_adi IN')) return false;
   const bb = (u.searchParams.get('bbox') || '').split(',').map(Number);
   return bb.length === 4 && (bb[2] - bb[0]) <= 1400;
 }
