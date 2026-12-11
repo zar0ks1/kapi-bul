@@ -161,8 +161,8 @@ L.tileLayer.wms(WMS,{zIndex:2.7,layers:'004_kentrehberi_yapi',styles:'',format:'
  CQL_FILTER:"strMatches(yapi_adi,'.*(APT|APARTMAN|S.TE|BLOK|OKUL|L.SE|CAM.|MUHTAR|KURUM|M.D.RL|BELED.YE|HASTANE|SA.LIK|YURT|KONUT|EVLER|PLAZA|MERKEZ|OTEL|MARKET|DEPO|TRAFO|KRE.|ECZANE|POL.S|JANDARMA|PTT).*')=true",
  SLD_BODY:'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>004_kentrehberi_yapi</Name><UserStyle><FeatureTypeStyle><Rule><TextSymbolizer><Label><ogc:PropertyName>yapi_adi</ogc:PropertyName></Label><Font><CssParameter name="font-family">SansSerif</CssParameter><CssParameter name="font-size">15</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><Halo><Radius>2.5</Radius><Fill><CssParameter name="fill">#eef8f1</CssParameter></Fill></Halo><Fill><CssParameter name="fill">#0f5132</CssParameter></Fill><VendorOption name="autoWrap">110</VendorOption><VendorOption name="goodnessOfFit">0.1</VendorOption></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>'}).addTo(map);
 /* diğer mahallelerin numaraları: soluk gri, küçük */
-const ko=L.tileLayer.wms(WMS,{zIndex:3,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:17,SLD_BODY:SLDH+SLDT});
-const kl=L.tileLayer.wms(WMS,{zIndex:4,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:17,SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT}).addTo(map);
+const ko=L.tileLayer.wms(WMS,{zIndex:3,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:18,SLD_BODY:SLDH+SLDT});
+const kl=L.tileLayer.wms(WMS,{zIndex:4,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:18,SLD_BODY:SLDH+DOT(8,'#1a4c9c')+LBL(15,'#b00020','#ffffff',6)+SLDT}).addTo(map);
 function kapiFor(list){ /* seçili mahalle(ler) kırmızı, diğerleri gri — süzme CQL_FILTER ile (kısa URL) */
   if(!Array.isArray(list))list=list?[list]:[];
   const inq=list.map(m=>"'"+m.replace(/'/g,"''")+"'").join(',');
@@ -404,7 +404,7 @@ function goNo(s,no,first){
     if(hit){
       /* yeşil işaretin yeri okunamıyor: kısa sokakta tüm sokağı göster, uzunda en olası yere git */
       const sb=L.latLngBounds(s.pts.map(p=>[p[0],p[1]]));const span=sb.getNorthWest().distanceTo(sb.getSouthEast());
-      if(span<=500)map.fitBounds(sb.pad(0.12),{maxZoom:19,animate:true});else map.setView([hit[0],hit[1]],exact?18:17,{animate:true});
+      if(span<=500){const pb=sb.pad(0.12);const z=Math.max(18,Math.min(19,map.getBoundsZoom(pb)));map.setView(z>map.getBoundsZoom(pb)?[hit[0],hit[1]]:pb.getCenter(),z,{animate:true});}else map.setView([hit[0],hit[1]],18,{animate:true});
       showTip('<b style="color:#1f8a4c">●</b> Yeşil: şu an numarası <b>'+esc(lastNo)+'</b> olan kapı. <b style="color:#7b2cbf">●</b> Mor: eski numarası <b>'+esc(lastNo)+'</b> olan kapı (üstünde yeni numarası). Yeşil ve mor birlikte çıkarsa paket eski adresle yazılmış olabilir; emin değilsen alıcıyı ara.',9000);drawDoors();return;}
   }
   if(first){map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
