@@ -373,6 +373,12 @@ function yxUrl(lat,lon){
   if(isIOS)return 'yandexmaps://maps.yandex.ru/?'+q;
   return 'https://yandex.com.tr/maps/?'+q;
 }
+function navBtns(lat,lon,p){
+  const g='<a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving&dir_action=navigate">Google</a>';
+  const y='<a class="btn y" href="'+yxUrl(lat,lon)+'">Yandex</a>';
+  const a='<a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a>';
+  return isIOS?a+g+y:g+y+a; /* iPhone'da (CarPlay) ana buton Apple, Android'de Google */
+}
 function sheet(ll,snap,title,info){
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),p=lat+','+lon;
   info=info||{mah,street:streetLabel(),bina:'',no:lastNo};
@@ -381,7 +387,7 @@ function sheet(ll,snap,title,info){
     +(info.bina?'<br><span class="hint">'+esc(info.bina)+'</span>':'');
   $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p><button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
   +'<div id="nearRow"></div>'
-  +'<div class="nav"><a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving&dir_action=navigate">Google</a><a class="btn y" href="'+yxUrl(lat,lon)+'">Yandex</a><a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a><button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
+  +'<div class="nav">'+navBtns(lat,lon,p)+'<button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
   +'<div class="extra" id="ex" hidden><a class="btn ghost" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navigasyon</a><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex (tarayıcı)</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
   $('sheet').hidden=false;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');
   const full=()=>title?title+' Çarşamba/Samsun':[mh,st,info.no?'No: '+info.no:'',info.bina?'('+info.bina+')':'','Çarşamba/Samsun'].filter(Boolean).join(' ');
