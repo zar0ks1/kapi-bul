@@ -3,10 +3,10 @@
    - Belediye harita görüntüleri ve sokak verileri: önce ağ (güncel), başarılıysa kopyayı yenile;
      ağ yoksa ya da yavaşsa telefondaki kopya
    Sadece kullanıcının zaten görüntülediği parçalar kaydedilir; toplu indirme yapılmaz. */
-const SHELL = 'kb-shell-v4';
-const TILES = 'kb-tiles-v3';
+const SHELL = 'kb-shell-v5';
+const TILES = 'kb-tiles-v4';
 const DATA = 'kb-data-v1';
-const MAX_TILES = 250; /* Android Chrome her parçayı ~7 MB sayıyor; son baktığın ~300 parça saklanır */
+const MAX_TILES = 120; /* 1024 px parçalar: her biri eskisinin 4 katı alan */ /* Android Chrome her parçayı ~7 MB sayıyor; son baktığın ~300 parça saklanır */
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -22,7 +22,7 @@ function keepTile(u) {
   /* yalnız seçili mahallenin kapı numaraları katmanı */
   if (!(sld.includes('<ogc:PropertyIsEqualTo><ogc:PropertyName>mahalle_adi</ogc:PropertyName>'))) return false;
   const bb = (u.searchParams.get('bbox') || '').split(',').map(Number);
-  return bb.length === 4 && (bb[2] - bb[0]) <= 700;
+  return bb.length === 4 && (bb[2] - bb[0]) <= 1400;
 }
 async function passOrCache(req, u) {
   if (!keepTile(u)) return fetch(req);
@@ -38,19 +38,22 @@ async function trim(cacheName, max) {
   const keys = await c.keys();
   if (keys.length > max) { for (const k of keys.slice(0, keys.length - max)) await c.delete(k); }
 }
+/* önce ağ; ağ yavaşsa ve kopya varsa kopyayı ver, kopya yoksa ağı beklemeye devam et (vazgeçme) */
 async function networkFirst(req, cacheName, ms) {
   const cache = await caches.open(cacheName);
-  try {
-    const res = await withTimeout(fetch(req), ms);
+  const net = fetch(req).then(res => {
     if (res && (res.ok || res.type === 'opaque')) {
       cache.put(req, res.clone());
       if (cacheName === TILES && ++putCount % 20 === 0) trim(TILES, MAX_TILES);
     }
     return res;
+  });
+  try {
+    return await withTimeout(net, ms);
   } catch (err) {
     const hit = await cache.match(req);
     if (hit) return hit;
-    throw err;
+    return net; /* kopya yok: ağ cevabını bekle */
   }
 }
 
