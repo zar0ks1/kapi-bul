@@ -87,6 +87,27 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .tip{position:absolute;left:8px;right:8px;top:8px;z-index:900;background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px #0003;transition:opacity .4s}
 .tip.fade{opacity:0;pointer-events:none}
 .near{width:100%;margin-top:8px;min-height:50px;font-size:18px;background:#0b3d91}
+.addst{flex:none;min-height:34px;padding:0 10px;font-size:14px;background:#0b3d91}
+.stb{position:absolute;left:10px;bottom:calc(16px + var(--sh,0px) + env(safe-area-inset-bottom));z-index:900;min-height:44px;border-radius:22px;padding:0 14px;background:#0b3d91;box-shadow:0 2px 8px #0004}
+.stb[hidden]{display:none}
+.stp{position:fixed;left:0;right:0;bottom:0;max-height:70%;z-index:1600;background:var(--card);border-top:3px solid #0b3d91;box-shadow:0 -8px 24px #0003;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.stp[hidden]{display:none}
+.stph{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:18px}
+.stph button{min-height:36px}
+.stl{overflow-y:auto;padding:0 10px}
+.sti{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sti .sn{flex:none;width:30px;height:30px;border-radius:50%;background:#0b3d91;color:#fff;display:grid;place-items:center;font-weight:700}
+.sti.done .sn{background:#9aa3b2}.sti.done .st1{text-decoration:line-through;opacity:.6}
+.sti .st1{flex:1;min-width:0;font-size:15px;line-height:1.2}
+.sti .st1 small{display:block;color:var(--mut);font-size:12px}
+.sti button{min-height:36px;min-width:36px;padding:0 8px;font-size:14px;background:var(--soft);color:var(--ink)}
+.sti button.ok{background:#1f8a4c;color:#fff}
+.stpf{display:flex;gap:8px;padding:10px}
+.stpf .btn{flex:1}
+.spin{background:none;border:0}
+.spin span{display:grid;place-items:center;width:30px;height:30px;transform:translate(-50%,-100%);border-radius:50% 50% 50% 0;rotate:-45deg;background:#0b3d91;border:2px solid #fff;box-shadow:0 2px 5px #0006}
+.spin span b{rotate:45deg;color:#fff;font:700 14px/1 system-ui,sans-serif}
+.spin.done span{background:#9aa3b2}
 .rbar{position:absolute;left:8px;right:8px;top:8px;z-index:950;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 4px 16px #0004;padding:8px 10px;display:flex;align-items:center;gap:10px}
 .rbar[hidden]{display:none}
 .rbar .big{font-size:34px;font-weight:700;line-height:1;white-space:nowrap}
@@ -115,6 +136,7 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
   <div class="rbar" id="rbar" hidden><div class="grow"><div class="big" id="rdist">…</div><div class="sub" id="rsub">Rota hesaplanıyor</div></div><button type="button" class="ghost" id="rctr" hidden>Ortala</button><button type="button" id="rend">Bitir</button></div>
   <div class="tip" id="tip">Yakınlaştır, <b>güncel kapı numarasını</b> bul, üstüne dokun.</div>
   <button class="fab" id="loc" type="button" aria-label="Konumum">◎</button>
+  <button class="stb" id="stb" type="button" hidden>Duraklar</button>
 </div>
 <div class="pick" id="pick" hidden>
   <div class="ph"><input id="pq" placeholder="Mahalle ara…" autocomplete="off"><button type="button" class="ghost" id="pmode">Paket yap</button><button type="button" class="ghost" id="pclose">Kapat</button></div>
@@ -123,6 +145,8 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
   <div style="padding:0 12px"><button type="button" class="ghost" id="ref2" style="min-height:36px;font-size:13px">Seçili mahalleyi yenile</button></div>
 </div>
 <div class="sheet" id="sheet" hidden></div>
+<div class="stp" id="stp" hidden><div class="stph"><b>Duraklar</b><button type="button" class="ghost" id="stclose">Kapat</button></div><div class="stl" id="stl"></div>
+<div class="stpf"><a class="btn g" id="stgo" href="#">Google'da sırayla rota</a><button type="button" class="ghost" id="stclr">Hepsini sil</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -469,12 +493,13 @@ function sheet(ll,snap,title,info){
   const st=info.street;const mh=info.mah?tc(info.mah)+' Mah.':'';
   const head=title?'<span class="adr">'+esc(title)+'</span>':'<span class="adr">'+esc(mh)+(st?' '+esc(st):(info.pending?' <span class="hint">yol bulunuyor…</span>':''))+(info.no?' No: '+esc(info.no):'')+'</span>'+(info.no?' <span class="hint">(paketteki no)</span>':'')
     +(info.bina?'<br><span class="hint">'+esc(info.bina)+'</span>':'');
-  $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p><button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
+  $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p>'+(title&&/^\d+\. durak:/.test(title)?'':'<button type="button" class="addst" id="addst">+ Durak</button>')+'<button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
   +'<div id="nearRow"></div>'
   +'<div class="nav">'+navBtns(lat,lon,p)+'<button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
   +'<div class="extra" id="ex" hidden><a class="btn ghost" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navigasyon</a><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex (tarayıcı)</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
   $('sheet').hidden=false;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');
   const full=()=>title?title+' Çarşamba/Samsun':[mh,st,info.no?'No: '+info.no:'',info.bina?'('+info.bina+')':'','Çarşamba/Samsun'].filter(Boolean).join(' ');
+  if($('addst'))$('addst').onclick=()=>{addStop(ll,title||[mh,st,info.no?'No: '+info.no:''].filter(Boolean).join(' ')||(lat+','+lon),info.bina||'');$('addst').textContent='✓ Eklendi';$('addst').disabled=true;};
   $('sx').onclick=()=>{$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');};
   $('cp').onclick=ev=>{navigator.clipboard?.writeText(full()).then(()=>ev.target.textContent='Kopyalandı',()=>ev.target.textContent='Kopyalanamadı');};
   $('mr').onclick=()=>{$('ex').hidden=!$('ex').hidden;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');};
@@ -531,6 +556,35 @@ $('rend').onclick=()=>{const t=rt&&rt.target;stopRoute();if(t){pin.setLatLng(t).
 $('rctr').onclick=()=>{if(!rt)return;rt.follow=true;$('rctr').hidden=true;if(lastPos)map.setView(lastPos.ll,Math.max(map.getZoom(),17));};
 map.on('dragstart',()=>{if(rt){rt.follow=false;$('rctr').hidden=false;}});
 $('q').addEventListener('focus',()=>{if(rt)stopRoute();});
+/* ---- duraklar: kayıtlı numaralı iğneler ---- */
+map.createPane('stops');map.getPane('stops').style.zIndex=640;
+let stops=store.get('kb-stops')||[];const stopL=L.layerGroup().addTo(map);
+function saveStops(){store.set('kb-stops',stops);}
+function drawStops(){
+  stopL.clearLayers();
+  stops.forEach((s,i)=>{const m=L.marker(s.c,{pane:'stops',icon:L.divIcon({className:'spin'+(s.d?' done':''),html:'<span><b>'+(s.d?'✓':(i+1))+'</b></span>',iconSize:[0,0]}),keyboard:false});
+    m.on('click',()=>{pin.setLatLng(s.c).addTo(map);sheet(L.latLng(s.c[0],s.c[1]),true,(i+1)+'. durak: '+s.t);});stopL.addLayer(m);});
+  const left=stops.filter(s=>!s.d).length;$('stb').hidden=!stops.length;$('stb').textContent='Duraklar ('+left+'/'+stops.length+')';
+  if(!$('stp').hidden)drawStopList();
+}
+function addStop(ll,t,b){stops.push({c:[+ll.lat.toFixed(6),+ll.lng.toFixed(6)],t,b,d:false});saveStops();drawStops();showTip((stops.length)+'. durak eklendi: '+esc(t));}
+function drawStopList(){
+  $('stl').innerHTML=stops.length?stops.map((s,i)=>'<div class="sti'+(s.d?' done':'')+'"><span class="sn">'+(i+1)+'</span><span class="st1">'+esc(s.t)+(s.b?'<small>'+esc(s.b)+'</small>':'')+'</span>'
+    +'<button type="button" data-g="'+i+'" aria-label="Haritada göster">◎</button><button type="button" data-u="'+i+'" aria-label="Yukarı">▲</button><button type="button" data-dn="'+i+'" aria-label="Aşağı">▼</button><button type="button" class="'+(s.d?'':'ok')+'" data-ok="'+i+'">'+(s.d?'Geri al':'✓')+'</button><button type="button" data-x="'+i+'" aria-label="Sil">✕</button></div>').join(''):'<p class="msg">Henüz durak yok. Bir kapıya dokunup "+ Durak"a bas.</p>';
+  const todo=stops.filter(s=>!s.d).slice(0,10);
+  if(todo.length){const dest=todo[todo.length-1].c.join(','),wp=todo.slice(0,-1).map(s=>s.c.join(',')).join('|');$('stgo').href='https://www.google.com/maps/dir/?api=1&destination='+dest+(wp?'&waypoints='+encodeURIComponent(wp):'')+'&travelmode=driving';$('stgo').style.visibility='visible';}else $('stgo').style.visibility='hidden';
+}
+$('stb').onclick=()=>{$('sheet').hidden=true;$('stp').hidden=false;drawStopList();};
+$('stclose').onclick=()=>{$('stp').hidden=true;};
+$('stclr').onclick=()=>{if($('stclr').dataset.c!=='1'){$('stclr').dataset.c='1';$('stclr').textContent='Emin misin? Tekrar bas';setTimeout(()=>{$('stclr').dataset.c='';$('stclr').textContent='Hepsini sil';},4000);return;}stops=[];saveStops();drawStops();$('stp').hidden=true;$('stclr').dataset.c='';$('stclr').textContent='Hepsini sil';};
+$('stl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.g!=null){const s=stops[+d.g];$('stp').hidden=true;map.setView(s.c,19);pin.setLatLng(s.c).addTo(map);sheet(L.latLng(s.c[0],s.c[1]),true,(+d.g+1)+'. durak: '+s.t);return;}
+  if(d.u!=null){const i=+d.u;if(i>0){[stops[i-1],stops[i]]=[stops[i],stops[i-1]];}}
+  if(d.dn!=null){const i=+d.dn;if(i<stops.length-1){[stops[i+1],stops[i]]=[stops[i],stops[i+1]];}}
+  if(d.ok!=null){const s=stops[+d.ok];s.d=!s.d;}
+  if(d.x!=null){stops.splice(+d.x,1);}
+  saveStops();drawStops();drawStopList();};
+drawStops();
 $('loc').onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(!me)me=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2a7bff',fillOpacity:1}).addTo(map);else me.setLatLng(ll);map.setView(ll,Math.max(map.getZoom(),18));},()=>{},{enableHighAccuracy:true,timeout:10000});};
 /* çevrimdışı arşiv */
 if('serviceWorker' in navigator){
