@@ -178,7 +178,7 @@ function highlight(no,street){
     const y=/^\d+$/.test(b)?'<ogc:Or>'+eq('yol_adi',b)+eq('yol_adi',b+'.')+'</ogc:Or>':'<ogc:PropertyIsLike wildCard="*" singleChar="?" escape="!">'+P('yol_adi')+'<ogc:Literal>*'+xe(b)+'*</ogc:Literal></ogc:PropertyIsLike>';
     yf=y;c='<ogc:And>'+c+y+'</ogc:And>';c2='<ogc:And>'+c2+y+'</ogc:And>';}
   const lab='<TextSymbolizer><Label>'+P('kapi_no')+'</Label><Font><CssParameter name="font-size">17</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><PointPlacement><AnchorPoint><AnchorPointX>0.5</AnchorPointX><AnchorPointY>0.5</AnchorPointY></AnchorPoint></PointPlacement></LabelPlacement><Fill><CssParameter name="fill">#ffffff</CssParameter></Fill></TextSymbolizer>';
-  hl.setParams({SLD_BODY:SLDH+'<ogc:Filter>'+c+'</ogc:Filter>'+DOT(40,'#f08a00')+lab+SLDT});
+  hl.setParams({SLD_BODY:SLDH+'<ogc:Filter>'+c+'</ogc:Filter>'+DOT(40,'#1f8a4c')+lab+SLDT});
   if(!map.hasLayer(hl))hl.addTo(map);
   /* mor: eski numarası aranan numara olan kapı; üstünde güncel numarası yazar */
   hl2.setParams({SLD_BODY:SLDH+'<ogc:Filter>'+c2+'</ogc:Filter>'+DOT(40,'#7b2cbf')+lab+SLDT});
@@ -235,7 +235,7 @@ const cand=()=>cur?cur.pts.map(p=>[cur.n,p[0],p[1],p[2]]):(data?data.k:[]);
 function drawDoors(){
   if(!data)return;
   const key=cur||data;
-  if(doorsFor!==key){doors.clearLayers();for(const k of cand()){const m=L.circleMarker([k[1],k[2]],{radius:18,color:'#f08a00',weight:1.5,opacity:.6,fillColor:'#f08a00',fillOpacity:.08,bubblingMouseEvents:false});m.on('click',()=>choose(L.latLng(k[1],k[2]),true));doors.addLayer(m);}doorsFor=key;}
+  if(doorsFor!==key){doors.clearLayers();for(const k of cand()){const m=L.circleMarker([k[1],k[2]],{radius:18,stroke:false,fillColor:'#000',fillOpacity:0.001,bubblingMouseEvents:false});m.on('click',()=>choose(L.latLng(k[1],k[2]),true));doors.addLayer(m);}doorsFor=key;}
   if(map.getZoom()>=19){if(!map.hasLayer(doors))doors.addTo(map);}else if(map.hasLayer(doors))map.removeLayer(doors);
 }
 map.on('zoomend',drawDoors);
@@ -398,7 +398,7 @@ function goNo(s,no,first){
     let hit=s.pts.find(p=>up(p[2])===lastNo)||null;const exact=!!hit;
     if(!hit&&!isNaN(n))hit=[...s.pts].sort((a,b)=>Math.abs((parseInt(a[2],10)||1e6)-n)-Math.abs((parseInt(b[2],10)||1e6)-n))[0];
     if(hit){map.setView([hit[0],hit[1]],exact?19:18,{animate:true}); /* kesin eşleşme: kapıya ortala, yakın zoom */
-      showTip('<b style="color:#f08a00">●</b> Turuncu: şu an numarası <b>'+esc(lastNo)+'</b> olan kapı. <b style="color:#7b2cbf">●</b> Mor: eski numarası <b>'+esc(lastNo)+'</b> olan kapı (üstünde yeni numarası). İkisi de çıkarsa paket eski adresle yazılmış olabilir; emin değilsen alıcıyı ara.',9000);drawDoors();return;}
+      showTip('<b style="color:#1f8a4c">●</b> Yeşil: şu an numarası <b>'+esc(lastNo)+'</b> olan kapı. <b style="color:#7b2cbf">●</b> Mor: eski numarası <b>'+esc(lastNo)+'</b> olan kapı (üstünde yeni numarası). Yeşil ve mor birlikte çıkarsa paket eski adresle yazılmış olabilir; emin değilsen alıcıyı ara.',9000);drawDoors();return;}
   }
   if(first){map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
     showTip('<b>'+esc(s.disp)+'</b> seçildi. Şimdi bina numarasını yaz.');}
