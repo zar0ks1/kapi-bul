@@ -126,6 +126,7 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .bl{background:none;border:0}
 .bl span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font:700 13px/1.1 "Barlow Semi Condensed",system-ui,sans-serif;color:#0f5132;background:#e8f6ee;border:1.5px solid #2e8b57;border-radius:6px;padding:2px 6px;box-shadow:0 1px 3px #0003;pointer-events:none}
 .tip[hidden]{display:none}
+.mlb span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 14px/1 system-ui,sans-serif;color:#0b3d91;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;letter-spacing:.3px;text-transform:uppercase}
 </style>
 </head>
 <body>
@@ -186,8 +187,10 @@ const DOT=(size,fill)=>'<PointSymbolizer><Graphic><Mark><WellKnownName>circle</W
 /* belediyenin güncel kapı katmanı, kendi büyük yazı stilimizle */
 L.tileLayer.wms(WMS,{zIndex:2,layers:'004_kentrehberi_yapi',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,attribution:'Çarşamba Belediyesi'}).addTo(map);
 /* sokak adları: belediyenin güncel yol verisinden, büyük ve yol boyunca */
-L.tileLayer.wms(WMS,{zIndex:2.5,layers:'008_kentrehberi_yol',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:13,
- SLD_BODY:'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>008_kentrehberi_yol</Name><UserStyle><FeatureTypeStyle><Rule><LineSymbolizer><Stroke><CssParameter name="stroke">#c3cad6</CssParameter><CssParameter name="stroke-width">10</CssParameter></Stroke></LineSymbolizer><LineSymbolizer><Stroke><CssParameter name="stroke">#ffffff</CssParameter><CssParameter name="stroke-width">7</CssParameter></Stroke></LineSymbolizer></Rule></FeatureTypeStyle><FeatureTypeStyle><Rule><TextSymbolizer><Label><ogc:PropertyName>yol_adi</ogc:PropertyName></Label><Font><CssParameter name="font-size">16</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><LinePlacement/></LabelPlacement><Fill><CssParameter name="fill">#0b3d91</CssParameter></Fill><VendorOption name="followLine">true</VendorOption><VendorOption name="repeat">250</VendorOption><VendorOption name="maxDisplacement">40</VendorOption><VendorOption name="group">yes</VendorOption></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>'}).addTo(map);
+const roadSLD=(a,b,f,r)=>'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>008_kentrehberi_yol</Name><UserStyle><FeatureTypeStyle><Rule><LineSymbolizer><Stroke><CssParameter name="stroke">#c3cad6</CssParameter><CssParameter name="stroke-width">'+a+'</CssParameter></Stroke></LineSymbolizer><LineSymbolizer><Stroke><CssParameter name="stroke">#ffffff</CssParameter><CssParameter name="stroke-width">'+b+'</CssParameter></Stroke></LineSymbolizer></Rule></FeatureTypeStyle><FeatureTypeStyle><Rule><TextSymbolizer><Label><ogc:PropertyName>yol_adi</ogc:PropertyName></Label><Font><CssParameter name="font-size">'+f+'</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><LinePlacement/></LabelPlacement><Fill><CssParameter name="fill">#0b3d91</CssParameter></Fill><VendorOption name="followLine">true</VendorOption><VendorOption name="repeat">'+r+'</VendorOption><VendorOption name="maxDisplacement">40</VendorOption><VendorOption name="group">yes</VendorOption></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
+const roadOpt={zIndex:2.5,layers:'008_kentrehberi_yol',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,updateWhenZooming:false,keepBuffer:1};
+L.tileLayer.wms(WMS,Object.assign({},roadOpt,{minZoom:13,maxZoom:16,SLD_BODY:roadSLD(4,2.5,13,400)})).addTo(map);
+L.tileLayer.wms(WMS,Object.assign({},roadOpt,{minZoom:17,maxZoom:20,SLD_BODY:roadSLD(10,7,16,250)})).addTo(map);
 /* bina adları (belediye yapı katmanı, yapi_adi): yakın zoomda büyük ve kalın */
 L.tileLayer.wms(WMS,{zIndex:2.7,layers:'004_kentrehberi_yapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,maxZoom:20,updateWhenZooming:false,keepBuffer:1,minZoom:18,
  CQL_FILTER:"strMatches(yapi_adi,'.*(APT|APARTMAN|S.TE|BLOK|OKUL|L.SE|CAM.|MUHTAR|KURUM|M.D.RL|BELED.YE|HASTANE|SA.LIK|YURT|KONUT|EVLER|PLAZA|MERKEZ|OTEL|MARKET|DEPO|TRAFO|KRE.|ECZANE|POL.S|JANDARMA|PTT).*')=true",
@@ -230,8 +233,8 @@ BLOKS.forEach((b,i)=>{osmSeen.set(i,b);L.marker(b.c,{icon:L.divIcon({className:'
 function drawOsmVis(){const p=map.getPane('markerPane');if(p)p.style.display=map.getZoom()>=17?'':'none';}
 map.on('zoomend',drawOsmVis);drawOsmVis();
 /* mahalle sınırları ve adları (uzak zoom) */
-L.tileLayer.wms(WMS,{zIndex:7,layers:'015_geomahalle',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:15,minZoom:10,
- SLD_BODY:'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>015_geomahalle</Name><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Stroke><CssParameter name="stroke">#f08a00</CssParameter><CssParameter name="stroke-width">2</CssParameter></Stroke></PolygonSymbolizer><TextSymbolizer><Label><ogc:PropertyName>adi_numarasi</ogc:PropertyName></Label><Font><CssParameter name="font-family">SansSerif</CssParameter><CssParameter name="font-size">15</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><Halo><Radius>3</Radius><Fill><CssParameter name="fill">#ffffff</CssParameter></Fill></Halo><Fill><CssParameter name="fill">#0b3d91</CssParameter></Fill><VendorOption name="goodnessOfFit">0.2</VendorOption><VendorOption name="autoWrap">90</VendorOption></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>'}).addTo(map);
+L.tileLayer.wms(WMS,{zIndex:7,layers:'015_geomahalle',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:1024,updateWhenZooming:false,maxZoom:15,minZoom:10,
+ SLD_BODY:'<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>015_geomahalle</Name><UserStyle><FeatureTypeStyle><Rule><PolygonSymbolizer><Stroke><CssParameter name="stroke">#f08a00</CssParameter><CssParameter name="stroke-width">2</CssParameter></Stroke></PolygonSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>'}).addTo(map);
 let allMah=null;
 async function loadAllMah(){
   if(allMah)return allMah;
@@ -250,6 +253,15 @@ function overview(){
   loadAllMah();
 }
 $('ovb').onclick=overview;
+/* mahalle adları: kesilmesin diye haritada kendimiz yazıyoruz */
+map.createPane('mahl');map.getPane('mahl').style.zIndex=450;map.getPane('mahl').style.pointerEvents='none';
+const mahL=L.layerGroup();
+function ringC(r){let A=0,x=0,y=0;for(let i=0,n=r.length;i<n;i++){const p=r[i],q=r[(i+1)%n],c=p[0]*q[1]-q[0]*p[1];A+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;}return A?{a:Math.abs(A),c:[x/(3*A),y/(3*A)]}:{a:0,c:r[0]};}
+loadAllMah().then(all=>{if(!all)return;all.forEach(m=>{let best=null;m.p.forEach(pg=>{const k=ringC(pg[0]);if(!best||k.a>best.a)best=k;});if(!best)return;
+  L.marker(best.c,{pane:'mahl',interactive:false,keyboard:false,icon:L.divIcon({className:'mlb',html:'<span>'+esc(m.n.replace(/ MAH.*$/i,''))+'</span>',iconSize:[0,0]})}).addTo(mahL);});mahVis();});
+function mahVis(){if(map.getZoom()<=15){if(!map.hasLayer(mahL))mahL.addTo(map);}else map.removeLayer(mahL);}
+map.on('zoomend',mahVis);
+
 /* karartma kaldırıldı (akıcılık); eski çağrılar için boş fonksiyon */
 let maskMode=null,maskLines=null;function drawMask(){}
 const TY={Cadde:'Cad.',Sokak:'Sk.',Bulvar:'Blv.',Meydan:'Mey.',Küme:'Küme Evler'};
