@@ -513,8 +513,7 @@ function goNo(s,no,first){
     if(hit){
       /* yeşil işaretin yeri okunamıyor: kısa sokakta tüm sokağı göster, uzunda en olası yere git */
       const sb=L.latLngBounds(s.pts.map(p=>[p[0],p[1]]));const span=sb.getNorthWest().distanceTo(sb.getSouthEast());
-      if(exact)map.setView([hit[0],hit[1]],19,{animate:true});
-      else if(span<=500){const pb=sb.pad(0.12);const z=Math.max(18,Math.min(19,map.getBoundsZoom(pb)));map.setView(z>map.getBoundsZoom(pb)?[hit[0],hit[1]]:pb.getCenter(),z,{animate:true});}else map.setView([hit[0],hit[1]],18,{animate:true});
+      map.setView([hit[0],hit[1]],19,{animate:true}); /* hep en yakın zoom: yeşile dokunmak kolay olsun */
       showTip('<b style="color:#1f8a4c">●</b> Yeşil: şu an numarası <b>'+esc(lastNo)+'</b> olan kapı. <b style="color:#7b2cbf">●</b> Mor: eski numarası <b>'+esc(lastNo)+'</b> olan kapı (üstünde yeni numarası). Yeşil ve mor birlikte çıkarsa paket eski adresle yazılmış olabilir; emin değilsen alıcıyı ara.',9000);drawDoors();return;}
   }
   if(first){map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
