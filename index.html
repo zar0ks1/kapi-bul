@@ -537,7 +537,7 @@ function goNo(s,no,first){
         showTip('<b style="color:#b26a00;font-size:18px">'+esc(lastNo)+' eski listede yok.</b> Belediyenin güncel numarasında varsa <b>yeşil nokta</b> olarak görünür: '+(z>=18?'sokağın tamamı ekranda,':'en yakın numaraya gittim,')+' yeşili bul ve dokun. Yeşil yoksa bu numara bu sokakta yok; müşteriyi ara.',12000);}
     }
   }
-  if(first){map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
+  if(first&&!no){map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
     showTip('<b>'+esc(s.disp)+'</b> seçildi. Şimdi bina numarasını yaz.');}
 }
 /* dokun → en yakın kapı noktasına otur */
