@@ -672,7 +672,7 @@ async function ghSave(fn,tries){
 function yerForm(ll,info){
   const f=document.createElement('div');f.className='stform';
   f.innerHTML='<input id="yrm" placeholder="Mahalle" autocomplete="off" maxlength="40"><input id="yry" placeholder="Sokak / Cadde" autocomplete="off" maxlength="60"><input id="yrno" class="stno" placeholder="No" autocomplete="off" maxlength="10"><input id="yrn" placeholder="Not (isteğe bağlı)" autocomplete="off" maxlength="40"><button type="button" id="yrsave">Kaydet</button>';
-  $('addyr').replaceWith(f);$('yrm').value=info&&info.mah?tc(info.mah):'';$('yry').value=info&&info.street?info.street:'';$('yrno').focus();
+  $('addyr').replaceWith(f);$('yrm').value=tc((info&&info.mah)||mah||'');$('yry').value=info&&info.street?info.street:'';$('yrno').focus();
   document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');
   const save=async()=>{const no=$('yrno').value.trim().toLocaleUpperCase('tr-TR'),y=$('yry').value.trim();if(!no||!y){($('yrno').value.trim()?$('yry'):$('yrno')).style.borderColor='#d93025';return;}
     const rec={id:Date.now().toString(36),c:[+ll.lat.toFixed(6),+ll.lng.toFixed(6)],m:$('yrm').value.trim().toLocaleUpperCase('tr-TR'),y,no,not:$('yrn').value.trim(),t:new Date().toISOString().slice(0,10)};

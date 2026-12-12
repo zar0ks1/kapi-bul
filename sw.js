@@ -1,6 +1,6 @@
 /* Kapı Bul – sadece uygulama kabuğu ve otomatik güncelleme.
    Harita arşivi yok: belediye harita görüntüleri ve veriler her zaman doğrudan ağdan gelir. */
-const SHELL = 'kb-shell-v16';
+const SHELL = 'kb-shell-v17';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
