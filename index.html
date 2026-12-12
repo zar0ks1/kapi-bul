@@ -496,7 +496,7 @@ function go(s,fromChip){
 }
 let lastNoQ=null;
 function goNo(s,no,first){
-  if(no){const nn=x=>up(x).replace(/[\s\/.-](?=[A-ZÇĞİÖŞÜ]$)/,'');const k=nn(no);const p=s.pts.find(p=>nn(p[2])===k);if(p)no=p[2];}
+  if(no){const nn=x=>up(x).replace(/[\s\/.-](?=[A-ZÇĞİÖŞÜ]$)/,'');const k=nn(no);if(!s.pts.some(p=>up(p[2])===up(no))){const p=s.pts.find(p=>nn(p[2])===k);if(p)no=p[2];}}
   lastNo=up(no||'');noUsed=false;lastNoQ=lastNo;highlight(lastNo,s.n);
   if(no){
     const yr=yerFor(s,lastNo);if(yr){map.setView(yr.c,19,{animate:true});showTip('📍 <b>'+esc(yrLbl(yr))+'</b> — senin eklediğin numara.',6000);return;}
