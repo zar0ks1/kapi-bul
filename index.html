@@ -138,6 +138,11 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .auto .ar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.auto .ar a,.auto .ar button{flex:1;min-height:44px;border-radius:10px;border:0;font:700 16px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .auto .go{background:#fff;color:#1f8a4c}.auto .cn{background:rgba(0,0,0,.25);color:#fff}.auto .ch{background:#fff;color:#0b3d91}
 .auto .chg{background:none;border:0;color:#fff;text-decoration:underline;font:500 14px system-ui,sans-serif;padding:0;margin-left:6px}
+.rbar .rarr{font-size:44px;line-height:1;font-weight:800;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:#1a73e8;color:#fff;border-radius:12px;flex:none}
+.rbar .rarr[hidden]{display:none}.rbar .big{font-size:24px}.rbar .rnm{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meI .mew{position:absolute;left:0;top:0}.meI .med{position:absolute;width:18px;height:18px;left:-9px;top:-9px;border-radius:50%;background:#2a7bff;border:3px solid #fff;box-shadow:0 0 0 6px rgba(42,123,255,.22),0 1px 4px rgba(0,0,0,.4)}
+.meI .mea{position:absolute;left:-14px;top:-30px;width:28px;height:30px;transform-origin:14px 30px;transition:transform .4s linear}
+.meI .mea:before{content:'';position:absolute;left:4px;top:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:18px solid #1a73e8;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
 </style>
 </head>
 <body>
@@ -153,7 +158,7 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 </div>
 <div style="position:relative;flex:1;display:flex;min-height:0">
   <div id="map" style="width:100%"></div>
-  <div class="rbar" id="rbar" hidden><div class="grow"><div class="big" id="rdist">…</div><div class="sub" id="rsub">Rota hesaplanıyor</div></div><button type="button" class="ghost" id="rctr" hidden>Ortala</button><button type="button" id="rend">Bitir</button></div>
+  <div class="rbar" id="rbar" hidden><div class="rarr" id="rarr" hidden>↑</div><div class="grow"><div class="big" id="rdist">…</div><div class="rnm" id="rnm"></div><div class="sub" id="rsub">Rota hesaplanıyor</div></div><button type="button" class="ghost" id="rctr" hidden>Ortala</button><button type="button" id="rend">Bitir</button></div>
   <div class="auto" id="auto" hidden></div>
   <div class="tip" id="tip">Yakınlaştır, <b>güncel kapı numarasını</b> bul, üstüne dokun.</div>
   <button class="fab" id="loc" type="button" aria-label="Konumum">◎</button>
@@ -669,39 +674,67 @@ async function nearCheck(target){
     if(d<=1500){row.innerHTML='<button type="button" class="near" id="nr">Burada rota · '+fmtM(d)+'</button>';$('nr').onclick=()=>startRoute(target);document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');}
   }catch(e){}
 }
-function updMe(ll){if(!me)me=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#2a7bff',fillOpacity:1}).addTo(map);else me.setLatLng(ll);me.bringToFront();}
+map.createPane('meP');map.getPane('meP').style.zIndex=670;map.getPane('meP').style.pointerEvents='none';
+let meHead=null,meAnim=null;
+function updMe(ll){
+  if(!me){me=L.marker(ll,{pane:'meP',interactive:false,keyboard:false,icon:L.divIcon({className:'meI',html:'<div class="mew"><div class="mea" id="mea"></div><div class="med"></div></div>',iconSize:[0,0]})}).addTo(map);setHead(meHead);return;}
+  const a=me.getLatLng(),b=ll,t0=performance.now(),D=900;cancelAnimationFrame(meAnim);
+  if(a.distanceTo(b)>200){me.setLatLng(b);return;}
+  const step=t=>{const k=Math.min(1,(t-t0)/D);me.setLatLng([a.lat+(b.lat-a.lat)*k,a.lng+(b.lng-a.lng)*k]);if(k<1)meAnim=requestAnimationFrame(step);};meAnim=requestAnimationFrame(step);
+}
+function setHead(h){meHead=h;const el=document.getElementById('mea');if(!el)return;if(h==null||isNaN(h)){el.style.display='none';return;}el.style.display='';el.style.transform='rotate('+Math.round(h)+'deg)';}
+const brg=(a,b)=>{const r=Math.PI/180,y=Math.sin((b.lng-a.lng)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lng-a.lng)*r);return (Math.atan2(y,x)/r+360)%360;};
+/* pusula: araç dururken telefonun baktığı yön; hareket ederken GPS yönü kullanılır */
+let compassOn=false,lastMoveHead=0;
+function onOri(e){if(Date.now()-lastMoveHead<4000)return;let h=null;if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null){const o=(screen.orientation&&screen.orientation.angle)||window.orientation||0;setHead((h+o+360)%360);}}
+function startCompass(){if(compassOn)return;const go=()=>{compassOn=true;window.addEventListener('deviceorientationabsolute',onOri,true);window.addEventListener('deviceorientation',onOri,true);};
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')go();}).catch(()=>{});}else go();}catch(e){}}
 function nearestOnLine(ll,pts){let best={d:1e9,i:0,p:pts[0]};for(let i=1;i<pts.length;i++){const a=map.project(pts[i-1],19),b=map.project(pts[i],19),q=map.project(ll,19);const dx=b.x-a.x,dy=b.y-a.y;const t=Math.max(0,Math.min(1,((q.x-a.x)*dx+(q.y-a.y)*dy)/((dx*dx+dy*dy)||1)));const pr=map.unproject(L.point(a.x+t*dx,a.y+t*dy),19);const d=ll.distanceTo(pr);if(d<best.d)best={d,i,p:pr};}return best;}
 function remaining(ll){if(!rt.pts||rt.pts.length<2)return ll.distanceTo(rt.target);const n=nearestOnLine(ll,rt.pts);let sum=n.p.distanceTo(rt.pts[n.i]);for(let i=n.i;i<rt.pts.length-1;i++)sum+=rt.pts[i].distanceTo(rt.pts[i+1]);return {m:sum+rt.pts[rt.pts.length-1].distanceTo(rt.target),off:n.d};}
 async function fetchRoute(from){
   rt.lastFetch=Date.now();
   try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),10000);
-    const u=ROUTER+from.lng.toFixed(6)+','+from.lat.toFixed(6)+';'+rt.target.lng.toFixed(6)+','+rt.target.lat.toFixed(6)+'?overview=full&geometries=geojson';
+    const u=ROUTER+from.lng.toFixed(6)+','+from.lat.toFixed(6)+';'+rt.target.lng.toFixed(6)+','+rt.target.lat.toFixed(6)+'?overview=full&geometries=geojson&steps=true';
     const r=await fetch(u,{signal:ctl.signal});const j=await r.json();const ro=j.routes&&j.routes[0];if(!ro)throw 0;
     rt.pts=ro.geometry.coordinates.map(c=>L.latLng(c[1],c[0]));rt.dur=ro.duration;rt.dist=ro.distance;rt.ok=true;
+    rt.steps=[];(ro.legs||[]).forEach(lg=>(lg.steps||[]).forEach(st=>{const m=st.maneuver||{};if(m.type==='depart')return;const p=L.latLng(m.location[1],m.location[0]);rt.steps.push({p,si:nearestOnLine(p,rt.pts).i,type:m.type,mod:m.modifier||'',exit:m.exit,name:st.name||''});}));
     rt.line.setLatLngs(rt.pts.concat([rt.target]));rt.line.setStyle({dashArray:null,color:'#1a73e8',weight:7,opacity:.85});
   }catch(e){rt.ok=false;rt.pts=null;rt.line.setLatLngs([from,rt.target]);rt.line.setStyle({dashArray:'8 10',color:'#1a73e8',weight:4,opacity:.9});}
 }
 function onPos(p){
-  if(!rt)return;const ll=L.latLng(p.coords.latitude,p.coords.longitude);lastPos={ll,acc:p.coords.accuracy,t:Date.now()};updMe(ll);
+  if(!rt)return;const ll=L.latLng(p.coords.latitude,p.coords.longitude);const prev=lastPos&&lastPos.ll;lastPos={ll,acc:p.coords.accuracy,t:Date.now()};
+  const sp=p.coords.speed,hd=p.coords.heading;if(sp!=null&&sp>1.5&&hd!=null&&!isNaN(hd)){setHead(hd);lastMoveHead=Date.now();}else if(prev&&prev.distanceTo(ll)>6){setHead(brg(prev,ll));lastMoveHead=Date.now();}
+  updMe(ll);
   const direct=ll.distanceTo(rt.target);
   if(!rt.pts&&Date.now()-rt.lastFetch>8000||(rt.pts&&Date.now()-rt.lastFetch>8000&&(remaining(ll).off>35||Date.now()-rt.lastFetch>60000)))fetchRoute(ll).then(()=>rt&&drawBar(ll));
   drawBar(ll);
-  if(rt.follow)map.panTo(ll,{animate:true});
+  if(rt.follow)map.panTo(ll,{animate:true,duration:0.9,easeLinearity:1,noMoveStart:true});
 }
+
+const MODT={left:['Sola dön','←'],right:['Sağa dön','→'],'slight left':['Hafif sola','↖'],'slight right':['Hafif sağa','↗'],'sharp left':['Keskin sola','↙'],'sharp right':['Keskin sağa','↘'],straight:['Düz devam','↑'],uturn:['Geri dön','↩']};
+function nextStep(ll){if(!rt||!rt.steps||!rt.steps.length||!rt.pts)return null;const n=nearestOnLine(ll,rt.pts);
+  const st=rt.steps.find(s=>s.si>n.i||(s.si===n.i&&ll.distanceTo(s.p)>12));if(!st)return null;
+  let d=n.p.distanceTo(rt.pts[Math.min(n.i+1,rt.pts.length-1)]);for(let i=n.i+1;i<st.si;i++)d+=rt.pts[i].distanceTo(rt.pts[i+1]);if(st.si<=n.i)d=ll.distanceTo(st.p);
+  let tx,ar;if(st.type==='arrive'){tx='hedefe var';ar='⚑';}
+  else if(st.type==='roundabout'||st.type==='rotary'||st.type==='roundabout turn'){tx='dönel kavşak'+(st.exit?', '+st.exit+'. çıkış':'');ar='⟳';}
+  else{const m=MODT[st.mod]||['Devam','↑'];tx=m[0].toLocaleLowerCase('tr-TR');ar=m[1];}
+  return {d,tx:'sonra '+tx,ar,name:st.name};}
 function drawBar(ll){
   if(!rt)return;const direct=ll.distanceTo(rt.target);const bar=$('rbar');
-  if(direct<=20){bar.classList.add('ok');$('rdist').textContent='Buradasın';$('rsub').textContent='Kapı '+fmtM(direct)+' yakınında';return;}
+  if(direct<=20){$('rarr').hidden=true;$('rnm').textContent='';bar.classList.add('ok');$('rdist').textContent='Buradasın';$('rsub').textContent='Kapı '+fmtM(direct)+' yakınında';return;}
   bar.classList.remove('ok');
   const r=rt.pts?remaining(ll):{m:direct};const m=r.m||direct;
-  $('rdist').textContent=fmtM(m);
-  $('rsub').textContent=rt.ok?('≈ '+Math.max(1,Math.round((rt.dur||60)*(m/(rt.dist||m))/60))+' dk · yola göre rota'):(rt.pts===null&&rt.lastFetch?'Rota alınamadı: kuş uçuşu çizgi':'Rota hesaplanıyor…');
+  const nx=nextStep(ll);
+  if(nx){$('rarr').textContent=nx.ar;$('rarr').hidden=false;$('rdist').textContent=fmtM(nx.d)+' '+nx.tx;$('rnm').textContent=nx.name?nx.name:'';}
+  else{$('rarr').hidden=true;$('rdist').textContent=fmtM(m);$('rnm').textContent='';}
+  $('rsub').textContent=rt.ok?('Kalan '+fmtM(m)+' · ≈ '+Math.max(1,Math.round((rt.dur||60)*(m/(rt.dist||m))/60))+' dk · yola göre rota'):(rt.pts===null&&rt.lastFetch?'Rota alınamadı: kuş uçuşu çizgi':'Rota hesaplanıyor…');
 }
 async function startRoute(target){
-  stopRoute();
+  startCompass();stopRoute();
   rt={target,follow:true,lastFetch:0,pts:null,line:L.polyline([],{color:'#1a73e8',weight:7,opacity:.85,interactive:false}).addTo(map)};
   $('sheet').hidden=true;document.documentElement.style.setProperty('--sh','0px');$('rbar').hidden=false;$('rctr').hidden=true;$('tip').hidden=true;
   try{const p=await getPos(15000);updMe(p.ll);map.fitBounds(L.latLngBounds([p.ll,target]).pad(0.3),{maxZoom:18});await fetchRoute(p.ll);drawBar(p.ll);}catch(e){$('rdist').textContent='Konum yok';$('rsub').textContent='Telefonun konum iznini aç';}
-  if(navigator.geolocation)rt.watch=navigator.geolocation.watchPosition(onPos,()=>{},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+  if(navigator.geolocation)rt.watch=navigator.geolocation.watchPosition(onPos,()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
 }
 function stopRoute(){if(!rt)return;if(rt.watch!=null)navigator.geolocation.clearWatch(rt.watch);map.removeLayer(rt.line);rt=null;$('rbar').hidden=true;$('rbar').classList.remove('ok');}
 $('rend').onclick=()=>{const t=rt&&rt.target;stopRoute();if(t){pin.setLatLng(t).addTo(map);$('sheet').hidden=false;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');}};
