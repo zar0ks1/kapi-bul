@@ -428,8 +428,8 @@ function packSearch(st){
 function score(q,s){if(s.f===q)return 100;if(s.f.startsWith(q))return 90;if(q.split(' ').every(t=>s.w.some(w=>w.startsWith(t))))return 80;if(s.f.includes(q))return 70;const L=q.length>=7?2:1;let b=99;for(const w of [s.f,...s.w])b=Math.min(b,lev(q,w),lev(q,w.slice(0,q.length)));return b<=L?60-b*10:-1;}
 function parseQ(){
   let t=fold($('q').value).replace(/\b(CARSAMBA|SAMSUN)\b/g,' ').replace(/\b\w+ MAH(ALLESI)?\b/g,' ').replace(/\b(DAIRE|KAT)\b\s*\S*/g,' ');
-  let no='';const m=t.match(/\bNO\s*([0-9]+[A-Z]?(?:\s*[\/-]\s*[0-9A-Z]+)?)/)||t.match(/\s([0-9]+[A-Z]?(?:\/[0-9A-Z]+)?)\s*$/);
-  if(m){no=m[1].replace(/\s+/g,'');t=t.replace(m[0],' ');}
+  let no='';const m=t.match(/\bNO\s*([0-9]+[A-Z]?(?:\s*[\/-]\s*[0-9A-Z]+)?)/)||t.match(/\s([0-9]+\s?[A-Z]?(?:\s*[\/.-]\s*[0-9A-Z]+)?)\s*$/);
+  if(m){no=m[1].replace(/\s+/g,'').replace(/[.-]/,'/');t=t.replace(m[0],' ');}
   t=t.replace(/\bNO\b/g,' ').replace(/\b(SOKAGI|SOKAK|SOK|SK|CADDESI|CADDE|CAD|CD|BULVARI|BLV|BUL|YOLU)\b/g,' ').replace(/(^|\s)[\/-]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
   return{st:t,no};
 }
@@ -496,6 +496,7 @@ function go(s,fromChip){
 }
 let lastNoQ=null;
 function goNo(s,no,first){
+  if(no){const nn=x=>up(x).replace(/[\s\/.-](?=[A-ZÇĞİÖŞÜ]$)/,'');const k=nn(no);const p=s.pts.find(p=>nn(p[2])===k);if(p)no=p[2];}
   lastNo=up(no||'');noUsed=false;lastNoQ=lastNo;highlight(lastNo,s.n);
   if(no){
     const yr=yerFor(s,lastNo);if(yr){map.setView(yr.c,19,{animate:true});showTip('📍 <b>'+esc(yrLbl(yr))+'</b> — senin eklediğin numara.',6000);return;}
