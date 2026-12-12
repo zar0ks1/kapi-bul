@@ -480,10 +480,13 @@ async function poiSearch(q0,near){
   const APW=/^(APARTMANI|APARTMAN|APART|APA|APT|AP)\.?$/;const tk=q0.trim().split(/\s+/);const isAp=t=>{const f=fold(t).replace(/\./g,'');return APW.test(f)||(f.length>=2&&'APARTMANI'.startsWith(f));};const kept=tk.filter(t=>!isAp(t));const aptQ=kept.length<tk.length;
   const q=kept.length?kept.join(' '):q0;
   const get=async f=>{try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(PB+f+'&q='+encodeURIComponent(q),{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return []}};
-  const [p,y]=await Promise.all([get('poi'),get('yapi')]);
+  const nearY=async()=>{if(!near||!near.pts||!near.pts.length)return [];try{const b=L.latLngBounds(near.pts.map(p=>[p[0],p[1]])).pad(0.15);const bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(x=>x.toFixed(6)).join(',');
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(API2+'collection=public.ykr_yapi&limit=1000&bbox='+bb,{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return []}};
+  const [p,y,yn]=await Promise.all([get('poi'),get('yapi'),nearY()]);
   if(my!==poiSeq)return;
   const seen=new Set(),list=[];
   for(const f of p){const n=f.properties.ad;const c=ctr(f.geometry);if(n&&c&&!seen.has(up(n))){seen.add(up(n));list.push({n,c});}}
+  {const fq=fold(q).replace(/\./g,' ').split(/\s+/).filter(Boolean);for(const f of yn){const n=f.properties.adi;if(!n||!BLD.test(up(n))||seen.has(up(n)))continue;const fn=fold(n).replace(/\./g,' ');if(fq.length&&fq.every(t=>fn.includes(t))){const c=ctr(f.geometry);if(c){seen.add(up(n));list.push({n,c});}}}}
   for(const f of y){const n=f.properties.ad;const c=ctr(f.geometry);if(n&&c&&BLD.test(up(n))&&!seen.has(up(n))){seen.add(up(n));list.push({n,c});}}
   const fq=fold(q).replace(/\bBLOK\b/g,'').replace(/\./g,' ').trim();
   for(const v of osmSeen.values()){const fn=fold(v.n).replace(/\./g,' ');if(fq&&(fn.includes(fq)||(fq.split(' ').every(t=>fn.split(' ').includes(t))&&/BLOK/.test(fn)))&&!seen.has(up(v.n))){seen.add(up(v.n));list.unshift({n:v.n,c:v.c,osm:1});}}
