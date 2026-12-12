@@ -543,8 +543,7 @@ async function choose(ll,snap){
   if(snap&&cur)info.street=/^\d+\.?$/.test(cur.n)?cur.n.replace(/\.$/,'')+'. Sokak':tc(cur.n)+(lastType?' '+lastType:'');
   info.pending=!info.street;
   sheet(ll,snap,null,info);
-  if(info.no&&cur&&info.street)learnSet(cur,info.no,ll);
-  if(info.no&&cur&&info.street)autoStart(ll,[info.mah?tc(info.mah)+' Mah.':'',info.street,'No: '+info.no].filter(Boolean).join(', '));else autoStop();
+  if(info.no&&cur&&info.street){const c0=cur,n0=info.no;autoStart(ll,[info.mah?tc(info.mah)+' Mah.':'',info.street,'No: '+info.no].filter(Boolean).join(', '),()=>learnSet(c0,n0,ll));}else autoStop();
   const d=0.0006,bb=[ll.lng-d,ll.lat-d,ll.lng+d,ll.lat+d].join(',');
   const get=async c=>{try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(API2+'collection=public.'+c+'&limit=60&bbox='+bb,{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return []}};
   const [yl,yp]=await Promise.all([info.street?Promise.resolve([]):get('ykr_yol'),get('ykr_yapi')]);
@@ -592,15 +591,15 @@ function autoPick(cb){const b=$('auto');
   b.innerHTML='<div class="aa">Varsayılan navigasyon uygulaması</div><div class="ab">Yeşil kapıya dokununca hangisi açılsın? Sonra ⋯ menüsünden değiştirebilirsin.</div><div class="ar">'
    +['apple','google','yandex'].map(k=>'<button type="button" class="ch" data-k="'+k+'">'+(k==='apple'?'Apple':k==='google'?'Google':'Yandex')+'</button>').join('')+'<button type="button" class="cn" data-k="off">Kapalı</button></div>';
   b.hidden=false;b.onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;try{localStorage.setItem('kb-nav',k)}catch(x){}b.onclick=null;if(cb)cb(k);else autoStop();};}
-function autoStart(ll,adr){
+function autoStart(ll,adr,onGo){
   autoStop();const app=navPref();
-  if(!app){autoPick(k=>{if(k==='off')autoStop();else autoStart(ll,adr);});return;}
+  if(!app){autoPick(k=>{if(k==='off')autoStop();else autoStart(ll,adr,onGo);});return;}
   if(app==='off')return;
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),url=navUrl(app,lat,lon);let n=3;const b=$('auto');
   const draw=()=>{b.innerHTML='<div class="aa">✓ '+esc(adr)+'</div><div class="ab">'+NAVN[app]+' '+n+' sn sonra açılıyor<button type="button" class="chg" id="achg">değiştir</button></div><div class="ar"><a class="go" id="ago" href="'+url+'">Geç</a><button type="button" class="cn" id="acn">İptal</button></div>';
-    $('acn').onclick=autoStop;$('ago').onclick=()=>setTimeout(autoStop,300);$('achg').onclick=()=>{clearInterval(autoT);autoPick(k=>{if(k==='off')autoStop();else autoStart(ll,adr);});};};
+    $('acn').onclick=autoStop;$('ago').onclick=()=>{if(onGo)onGo();setTimeout(autoStop,300);};$('achg').onclick=()=>{clearInterval(autoT);autoPick(k=>{if(k==='off')autoStop();else autoStart(ll,adr,onGo);});};};
   b.onclick=null;b.hidden=false;draw();
-  autoT=setInterval(()=>{n--;if(n<=0){autoStop();location.href=url;return;}draw();},1000);
+  autoT=setInterval(()=>{n--;if(n<=0){autoStop();if(onGo)onGo();location.href=url;return;}draw();},1000);
 }
 function sheet(ll,snap,title,info){
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),p=lat+','+lon;
