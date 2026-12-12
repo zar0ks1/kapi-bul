@@ -133,6 +133,11 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .ynt>div{background:#fff;color:#111;border-radius:14px;padding:16px;max-width:420px;width:100%;font:15px system-ui,sans-serif}
 .ynt input{width:100%;font-size:16px;padding:9px;margin:8px 0;border:1.5px solid #ccd;border-radius:8px;box-sizing:border-box}
 .ynt .yb{display:flex;gap:6px;flex-wrap:wrap}.ynt button{min-height:40px;padding:0 12px}
+.auto{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:1500;background:#1f8a4c;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 16px rgba(0,0,0,.35);font:600 17px/1.3 system-ui,sans-serif;max-width:560px;margin:0 auto}
+.auto .aa{font-size:19px;font-weight:800}.auto .ab{margin-top:6px;font-weight:500;font-size:15px;opacity:.95}
+.auto .ar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.auto .ar a,.auto .ar button{flex:1;min-height:44px;border-radius:10px;border:0;font:700 16px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.auto .go{background:#fff;color:#1f8a4c}.auto .cn{background:rgba(0,0,0,.25);color:#fff}.auto .ch{background:#fff;color:#0b3d91}
+.auto .chg{background:none;border:0;color:#fff;text-decoration:underline;font:500 14px system-ui,sans-serif;padding:0;margin-left:6px}
 </style>
 </head>
 <body>
@@ -149,6 +154,7 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 <div style="position:relative;flex:1;display:flex;min-height:0">
   <div id="map" style="width:100%"></div>
   <div class="rbar" id="rbar" hidden><div class="grow"><div class="big" id="rdist">…</div><div class="sub" id="rsub">Rota hesaplanıyor</div></div><button type="button" class="ghost" id="rctr" hidden>Ortala</button><button type="button" id="rend">Bitir</button></div>
+  <div class="auto" id="auto" hidden></div>
   <div class="tip" id="tip">Yakınlaştır, <b>güncel kapı numarasını</b> bul, üstüne dokun.</div>
   <button class="fab" id="loc" type="button" aria-label="Konumum">◎</button>
   <button class="stb" id="stb" type="button" hidden>Duraklar</button>
@@ -536,6 +542,7 @@ async function choose(ll,snap){
   if(snap&&cur)info.street=/^\d+\.?$/.test(cur.n)?cur.n.replace(/\.$/,'')+'. Sokak':tc(cur.n)+(lastType?' '+lastType:'');
   info.pending=!info.street;
   sheet(ll,snap,null,info);
+  if(info.no&&cur&&info.street)autoStart(ll,[info.mah?tc(info.mah)+' Mah.':'',info.street,'No: '+info.no].filter(Boolean).join(', '));else autoStop();
   const d=0.0006,bb=[ll.lng-d,ll.lat-d,ll.lng+d,ll.lat+d].join(',');
   const get=async c=>{try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(API2+'collection=public.'+c+'&limit=60&bbox='+bb,{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return []}};
   const [yl,yp]=await Promise.all([info.street?Promise.resolve([]):get('ykr_yol'),get('ykr_yapi')]);
@@ -565,6 +572,30 @@ function navBtns(lat,lon,p){
   const a='<a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a>';
   return isIOS?a+g+y:g+y+a; /* iPhone'da (CarPlay) ana buton Apple, Android'de Google */
 }
+/* ---- yeşil kapıya dokununca: tam adres + 3 sn sonra varsayılan navigasyon (Geç / İptal) ---- */
+const NAVN={apple:'Apple Haritalar',google:'Google Haritalar',yandex:'Yandex Haritalar'};
+const navPref=()=>{try{return localStorage.getItem('kb-nav')||''}catch(e){return ''}};
+function navUrl(app,lat,lon){const p=lat+','+lon;
+  if(app==='apple')return 'https://maps.apple.com/?daddr='+p+'&dirflg=d';
+  if(app==='yandex')return yxUrl(lat,lon);
+  return 'https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving&dir_action=navigate';}
+let autoT=null;
+$('q').addEventListener('focus',()=>autoStop());
+function autoStop(){clearInterval(autoT);autoT=null;$('auto').hidden=true;$('auto').innerHTML='';}
+function autoPick(cb){const b=$('auto');
+  b.innerHTML='<div class="aa">Varsayılan navigasyon uygulaması</div><div class="ab">Yeşil kapıya dokununca hangisi açılsın? Sonra ⋯ menüsünden değiştirebilirsin.</div><div class="ar">'
+   +['apple','google','yandex'].map(k=>'<button type="button" class="ch" data-k="'+k+'">'+(k==='apple'?'Apple':k==='google'?'Google':'Yandex')+'</button>').join('')+'<button type="button" class="cn" data-k="off">Kapalı</button></div>';
+  b.hidden=false;b.onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;try{localStorage.setItem('kb-nav',k)}catch(x){}b.onclick=null;if(cb)cb(k);else autoStop();};}
+function autoStart(ll,adr){
+  autoStop();const app=navPref();
+  if(!app){autoPick(k=>{if(k==='off')autoStop();else autoStart(ll,adr);});return;}
+  if(app==='off')return;
+  const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),url=navUrl(app,lat,lon);let n=3;const b=$('auto');
+  const draw=()=>{b.innerHTML='<div class="aa">✓ '+esc(adr)+'</div><div class="ab">'+NAVN[app]+' '+n+' sn sonra açılıyor<button type="button" class="chg" id="achg">değiştir</button></div><div class="ar"><a class="go" id="ago" href="'+url+'">Geç</a><button type="button" class="cn" id="acn">İptal</button></div>';
+    $('acn').onclick=autoStop;$('ago').onclick=()=>setTimeout(autoStop,300);$('achg').onclick=()=>{clearInterval(autoT);autoPick(k=>{if(k==='off')autoStop();else autoStart(ll,adr);});};};
+  b.onclick=null;b.hidden=false;draw();
+  autoT=setInterval(()=>{n--;if(n<=0){autoStop();location.href=url;return;}draw();},1000);
+}
 function sheet(ll,snap,title,info){
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),p=lat+','+lon;
   info=info||{mah,street:streetLabel(),bina:'',no:lastNo};
@@ -574,7 +605,7 @@ function sheet(ll,snap,title,info){
   $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p>'+(title&&/^Durak /.test(title)?'':'<button type="button" class="addst" id="addst">+ Durak</button>')+(ghTok()&&!(title&&/^📍/.test(title))?'<button type="button" class="addst addyr" id="addyr">+ Numara</button>':'')+'<button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
   +'<div id="nearRow"></div>'
   +'<div class="nav">'+navBtns(lat,lon,p)+'<button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
-  +'<div class="extra" id="ex" hidden><a class="btn ghost" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navigasyon</a><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex (tarayıcı)</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
+  +'<div class="extra" id="ex" hidden><a class="btn ghost" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navigasyon</a><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex (tarayıcı)</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button><button type="button" class="ghost" id="npf">Otomatik açılış: '+(NAVN[navPref()]||(navPref()==='off'?'Kapalı':'seçilmedi'))+'</button></div></div>';
   $('sheet').hidden=false;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');
   const full=()=>title?title+' Çarşamba/Samsun':[mh,st,info.no?'No: '+info.no:'',info.bina?'('+info.bina+')':'','Çarşamba/Samsun'].filter(Boolean).join(' ');
   if($('addst'))$('addst').onclick=()=>{
@@ -586,9 +617,10 @@ function sheet(ll,snap,title,info){
     $('stsave').onclick=save;f.addEventListener('keydown',e=>{if(e.key==='Enter')save();});
     document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');};
   if($('addyr'))$('addyr').onclick=()=>yerForm(ll,info);
-  $('sx').onclick=()=>{$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');};
+  $('sx').onclick=()=>{autoStop();$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');};
   $('cp').onclick=ev=>{navigator.clipboard?.writeText(full()).then(()=>ev.target.textContent='Kopyalandı',()=>ev.target.textContent='Kopyalanamadı');};
   $('mr').onclick=()=>{$('ex').hidden=!$('ex').hidden;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');};
+  $('npf').onclick=()=>autoPick();
   $('cpc').onclick=ev=>{navigator.clipboard?.writeText(p).then(()=>ev.target.textContent='Kopyalandı',()=>ev.target.textContent=p);};
   $('tip').hidden=true;
   nearCheck(ll);
