@@ -571,7 +571,7 @@ function yxUrl(lat,lon){
 function navBtns(lat,lon,p){
   const g='<a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving&dir_action=navigate">Google</a>';
   const y='<a class="btn y" href="'+yxUrl(lat,lon)+'">Yandex</a>';
-  const a='<a class="btn a" href="https://maps.apple.com/?daddr='+p+'&dirflg=d">Apple</a>';
+  const a='<a class="btn a" href="'+(isIOS?'maps://?':'https://maps.apple.com/?')+'daddr='+p+'&dirflg=d">Apple</a>';
   return isIOS?a+g+y:g+y+a; /* iPhone'da (CarPlay) ana buton Apple, Android'de Google */
 }
 /* öğrenen otomatik: dokunduğun yeşil kapı (mahalle+sokak+no) bu telefonda hatırlanır */
@@ -582,7 +582,7 @@ function learnSet(s,no,ll){const L2=store.get('kb-learn')||{};L2[lkey(s,no)]=[+l
 const NAVN={apple:'Apple Haritalar',google:'Google Haritalar',yandex:'Yandex Haritalar'};
 const navPref=()=>{try{return localStorage.getItem('kb-nav')||''}catch(e){return ''}};
 function navUrl(app,lat,lon){const p=lat+','+lon;
-  if(app==='apple')return 'https://maps.apple.com/?daddr='+p+'&dirflg=d';
+  if(app==='apple')return (isIOS?'maps://?':'https://maps.apple.com/?')+'daddr='+p+'&dirflg=d'; /* iPhone'da maps:// uygulamayı direkt açar, sekme açmaz */
   if(app==='yandex')return yxUrl(lat,lon);
   return 'https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving&dir_action=navigate';}
 let autoT=null;
