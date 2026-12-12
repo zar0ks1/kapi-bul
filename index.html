@@ -473,7 +473,7 @@ const ctr=g=>{if(!g)return null;if(g.type==='Point')return [g.coordinates[1],g.c
 async function poiSearch(q0,near){
   const my=++poiSeq;
   /* apt / apa / apart / apartman aynı şey: sunucuya bunlarsız gönder */
-  const APW=/^(APARTMANI|APARTMAN|APART|APA|APT|AP)\.?$/;const tk=q0.trim().split(/\s+/);const kept=tk.filter(t=>!APW.test(fold(t)));const aptQ=kept.length<tk.length;
+  const APW=/^(APARTMANI|APARTMAN|APART|APA|APT|AP)\.?$/;const tk=q0.trim().split(/\s+/);const isAp=t=>{const f=fold(t).replace(/\./g,'');return APW.test(f)||(f.length>=2&&'APARTMANI'.startsWith(f));};const kept=tk.filter(t=>!isAp(t));const aptQ=kept.length<tk.length;
   const q=kept.length?kept.join(' '):q0;
   const get=async f=>{try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(PB+f+'&q='+encodeURIComponent(q),{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return []}};
   const [p,y]=await Promise.all([get('poi'),get('yapi')]);
