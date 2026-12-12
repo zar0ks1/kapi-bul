@@ -442,6 +442,10 @@ function parseQ(){
 let noT=null;
 $('q').addEventListener('input',()=>{
   const {st,no}=parseQ();
+  /* sokak seçiliyken ardından bina/yer adı yazılırsa: o sokaktaki binalarda ara */
+  if(cur&&st&&!no){const cw=fold(cur.n.replace(/\.$/,'')).split(' ').filter(Boolean),sw=st.split(' ');
+    if(sw.length>cw.length&&cw.every((w,i)=>sw[i]===w)){const rem=sw.slice(cw.length).join(' ');
+      if((rem.match(/\p{L}/gu)||[]).length>=2){$('sug').innerHTML='<span id="poiS"></span>';clearTimeout(poiT);clearTimeout(noT);const c0=cur;poiT=setTimeout(()=>poiSearch(rem,c0),300);return;}}}
   if(cur&&st&&score(st,cur)>=90){$('sug').innerHTML='';clearTimeout(noT);if(up(no)!==lastNoQ)noT=setTimeout(()=>{$('sheet').hidden=true;map.removeLayer(pin);goNo(cur,no,false);},400);return;}
   if(cur&&(!st||score(st,cur)<90)){cur=null;highlight('');lastNoQ=null;maskMode=data&&data.poly?'mah':null;maskLines=null;drawMask();drawDoors();}
   if(!st){$('sug').innerHTML='';return;}
@@ -460,8 +464,11 @@ let poiT=null,poiSeq=0;window._poi=[];
 const PB='https://keos.carsamba.bel.tr/cbsproxy/search?function=public.ykr_lsearch_';
 const BLD=/\b(APT|APARTMANI|APARTMAN|S[İI]TES[İI]|S[İI]TE|BLOK|BLOKLARI|[İI]Ş MERKEZ[İI]|[İI]ŞHANI|PLAZA|REZ[İI]DANS|KONUTLARI|EVLER[İI]|YURDU|YURT|OKULU|L[İI]SES[İI]|CAM[İI][İI]?|HASTANES[İI]|MÜDÜRLÜĞÜ|BELED[İI]YE|KONAĞI|OTEL|AVM|ÇARŞISI|PASAJI)\b/;
 const ctr=g=>{if(!g)return null;if(g.type==='Point')return [g.coordinates[1],g.coordinates[0]];const pts=g.coordinates.flat(3);let x=0,y=0,n=0;for(let i=0;i<pts.length;i+=2){x+=pts[i];y+=pts[i+1];n++;}return n?[y/n,x/n]:null;};
-async function poiSearch(q){
+async function poiSearch(q0,near){
   const my=++poiSeq;
+  /* apt / apa / apart / apartman aynı şey: sunucuya bunlarsız gönder */
+  const APW=/^(APARTMANI|APARTMAN|APART|APA|APT|AP)\.?$/;const tk=q0.trim().split(/\s+/);const kept=tk.filter(t=>!APW.test(fold(t)));const aptQ=kept.length<tk.length;
+  const q=kept.length?kept.join(' '):q0;
   const get=async f=>{try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(PB+f+'&q='+encodeURIComponent(q),{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return []}};
   const [p,y]=await Promise.all([get('poi'),get('yapi')]);
   if(my!==poiSeq)return;
@@ -472,10 +479,15 @@ async function poiSearch(q){
   for(const v of osmSeen.values()){const fn=fold(v.n).replace(/\./g,' ');if(fq&&(fn.includes(fq)||(fq.split(' ').every(t=>fn.split(' ').includes(t))&&/BLOK/.test(fn)))&&!seen.has(up(v.n))){seen.add(up(v.n));list.unshift({n:v.n,c:v.c,osm:1});}}
   {const fq2=fold(q);for(const st of stops){const fn=fold([st.no,st.ini,st.note,st.adr,st.t].filter(Boolean).join(' '));if(fq2&&fn.includes(fq2))list.unshift({n:'★ Durak '+lbl(st)+(st.note?' – '+st.note:''),c:st.c});}}
   {const toks=fold(q).replace(/\./g,' ').split(/\s+/).filter(Boolean);for(const y of yerler){const fn=fold([y.m,y.y,y.no,y.not].filter(Boolean).join(' ')).replace(/\./g,' ');if(toks.length&&toks.every(t=>fn.includes(t)))list.unshift({n:'📍 '+yrLbl(y),c:y.c});}}
+  if(aptQ){const ap=x=>/\b(APT|APARTMANI|APARTMAN)\b/.test(up(x.n))?0:1;list.sort((a,b)=>ap(a)-ap(b));}
+  if(near&&near.pts){const dd=x=>{let m=1e9;for(const p of near.pts){const d=L.latLng(p[0],p[1]).distanceTo(x.c);if(d<m)m=d;}return m;};
+    list.forEach(x=>x.d=dd(x));const on=list.filter(x=>x.d<120).sort((a,b)=>a.d-b.d),off=list.filter(x=>x.d>=120);
+    on.forEach(x=>x.n=x.n+' · '+(/^\d+\.?$/.test(near.n)?near.n.replace(/\.$/,'')+'. Sk.':tc(near.n)));off.forEach(x=>x.n=x.n+' (başka yerde)');
+    list.length=0;list.push(...on,...off);}
   window._poi=list.slice(0,10);
   const el=$('poiS');if(!el)return;
-  const gq=encodeURIComponent(q+' Çarşamba Samsun');
-  const gl='<a class="gsrc" href="https://www.google.com/maps/search/?api=1&query='+gq+'">Google Haritalar\'da ara: '+esc(q)+'</a>';
+  const gq=encodeURIComponent(q0+(near?' '+tc(near.n):'')+' Çarşamba Samsun');
+  const gl='<a class="gsrc" href="https://www.google.com/maps/search/?api=1&query='+gq+'">Google Haritalar\'da ara: '+esc(q0)+'</a>';
   el.outerHTML=window._poi.map((x,i)=>'<button type="button" class="poi" data-p="'+i+'">● '+esc(tcp(x.n))+'</button>').join('')+gl;
 }
 let justChose=false;
