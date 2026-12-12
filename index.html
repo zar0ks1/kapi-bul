@@ -127,6 +127,12 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .bl span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font:700 13px/1.1 "Barlow Semi Condensed",system-ui,sans-serif;color:#0f5132;background:#e8f6ee;border:1.5px solid #2e8b57;border-radius:6px;padding:2px 6px;box-shadow:0 1px 3px #0003;pointer-events:none}
 .tip[hidden]{display:none}
 .mlb span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 14px/1 system-ui,sans-serif;color:#0b3d91;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;letter-spacing:.3px;text-transform:uppercase}
+.yer span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#0a7d4f;color:#fff;font:700 14px/1 system-ui,sans-serif;padding:4px 7px;border-radius:12px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.addyr{background:#0a7d4f}
+.ynt{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
+.ynt>div{background:#fff;color:#111;border-radius:14px;padding:16px;max-width:420px;width:100%;font:15px system-ui,sans-serif}
+.ynt input{width:100%;font-size:16px;padding:9px;margin:8px 0;border:1.5px solid #ccd;border-radius:8px;box-sizing:border-box}
+.ynt .yb{display:flex;gap:6px;flex-wrap:wrap}.ynt button{min-height:40px;padding:0 12px}
 </style>
 </head>
 <body>
@@ -459,6 +465,7 @@ async function poiSearch(q){
   const fq=fold(q).replace(/\bBLOK\b/g,'').replace(/\./g,' ').trim();
   for(const v of osmSeen.values()){const fn=fold(v.n).replace(/\./g,' ');if(fq&&(fn.includes(fq)||(fq.split(' ').every(t=>fn.split(' ').includes(t))&&/BLOK/.test(fn)))&&!seen.has(up(v.n))){seen.add(up(v.n));list.unshift({n:v.n,c:v.c,osm:1});}}
   {const fq2=fold(q);for(const st of stops){const fn=fold([st.no,st.ini,st.note,st.adr,st.t].filter(Boolean).join(' '));if(fq2&&fn.includes(fq2))list.unshift({n:'★ Durak '+lbl(st)+(st.note?' – '+st.note:''),c:st.c});}}
+  {const toks=fold(q).replace(/\./g,' ').split(/\s+/).filter(Boolean);for(const y of yerler){const fn=fold([y.m,y.y,y.no,y.not].filter(Boolean).join(' ')).replace(/\./g,' ');if(toks.length&&toks.every(t=>fn.includes(t)))list.unshift({n:'📍 '+yrLbl(y),c:y.c});}}
   window._poi=list.slice(0,10);
   const el=$('poiS');if(!el)return;
   const gq=encodeURIComponent(q+' Çarşamba Samsun');
@@ -491,6 +498,7 @@ let lastNoQ=null;
 function goNo(s,no,first){
   lastNo=up(no||'');noUsed=false;lastNoQ=lastNo;highlight(lastNo,s.n);
   if(no){
+    const yr=yerFor(s,lastNo);if(yr){map.setView(yr.c,19,{animate:true});showTip('📍 <b>'+esc(yrLbl(yr))+'</b> — senin eklediğin numara.',6000);return;}
     const n=parseInt(no,10);
     let hit=s.pts.find(p=>up(p[2])===lastNo)||null;const exact=!!hit;
     if(!hit&&!isNaN(n))hit=[...s.pts].sort((a,b)=>Math.abs((parseInt(a[2],10)||1e6)-n)-Math.abs((parseInt(b[2],10)||1e6)-n))[0];
@@ -562,7 +570,7 @@ function sheet(ll,snap,title,info){
   const st=info.street;const mh=info.mah?tc(info.mah)+' Mah.':'';
   const head=title?'<span class="adr">'+esc(title)+'</span>':'<span class="adr">'+esc(mh)+(st?' '+esc(st):(info.pending?' <span class="hint">yol bulunuyor…</span>':''))+(info.no?' No: '+esc(info.no):'')+'</span>'+(info.no?' <span class="hint">(paketteki no)</span>':'')
     +(info.bina?'<br><span class="hint">'+esc(info.bina)+'</span>':'');
-  $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p>'+(title&&/^Durak /.test(title)?'':'<button type="button" class="addst" id="addst">+ Durak</button>')+'<button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
+  $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p>'+(title&&/^Durak /.test(title)?'':'<button type="button" class="addst" id="addst">+ Durak</button>')+(ghTok()&&!(title&&/^📍/.test(title))?'<button type="button" class="addst addyr" id="addyr">+ Numara</button>':'')+'<button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
   +'<div id="nearRow"></div>'
   +'<div class="nav">'+navBtns(lat,lon,p)+'<button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
   +'<div class="extra" id="ex" hidden><a class="btn ghost" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navigasyon</a><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex (tarayıcı)</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button></div></div>';
@@ -576,6 +584,7 @@ function sheet(ll,snap,title,info){
       addStop(ll,{no,ini:$('stin').value.trim().toLocaleUpperCase('tr-TR'),note:$('stn').value.trim(),adr});f.innerHTML='<span class="stok">✓ Kaydedildi</span>';};
     $('stsave').onclick=save;f.addEventListener('keydown',e=>{if(e.key==='Enter')save();});
     document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');};
+  if($('addyr'))$('addyr').onclick=()=>yerForm(ll,info);
   $('sx').onclick=()=>{$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');};
   $('cp').onclick=ev=>{navigator.clipboard?.writeText(full()).then(()=>ev.target.textContent='Kopyalandı',()=>ev.target.textContent='Kopyalanamadı');};
   $('mr').onclick=()=>{$('ex').hidden=!$('ex').hidden;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');};
@@ -632,6 +641,55 @@ $('rend').onclick=()=>{const t=rt&&rt.target;stopRoute();if(t){pin.setLatLng(t).
 $('rctr').onclick=()=>{if(!rt)return;rt.follow=true;$('rctr').hidden=true;if(lastPos)map.setView(lastPos.ll,Math.max(map.getZoom(),17));};
 map.on('dragstart',()=>{if(rt){rt.follow=false;$('rctr').hidden=false;}});
 $('q').addEventListener('focus',()=>{if(rt)stopRoute();});
+
+/* ---- kendi eklediğin numaralar: GitHub'daki yerler.json (herkese açık dosya) ---- */
+const GH='https://api.github.com/repos/zar0ks1/kapi-bul/contents/yerler.json';
+const ghTok=()=>{try{return localStorage.getItem('kb-gh')||''}catch(e){return ''}};
+map.createPane('yer');map.getPane('yer').style.zIndex=630;
+let yerler=store.get('kb-yerler')||[];const yerL=L.layerGroup();
+const yrLbl=y=>[y.m?tc(y.m)+' Mah.':'',y.y,y.no?'No: '+y.no:''].filter(Boolean).join(' ')+(y.not?' ('+y.not+')':'');
+function yerFor(s,no){const f=fold(s.n.replace(/\.$/,''));const m=fold(s.m||'');return yerler.find(y=>up(y.no)===no&&fold(y.y||'').includes(f)&&(!y.m||!m||fold(y.m)===m));}
+function drawYer(){yerL.clearLayers();yerler.forEach(y=>{const mk=L.marker(y.c,{pane:'yer',icon:L.divIcon({className:'yer',html:'<span>'+esc(y.no)+'</span>',iconSize:[0,0]}),keyboard:false});
+  mk.on('click',()=>{pin.setLatLng(y.c).addTo(map);sheet(L.latLng(y.c[0],y.c[1]),true,'📍 '+yrLbl(y));
+    if(ghTok()){const b=document.createElement('button');b.type='button';b.className='addst';b.style.background='#b3261e';b.textContent='Sil';b.onclick=async()=>{b.disabled=true;b.textContent='Siliniyor…';try{await ghSave(l=>l.filter(x=>x.id!==y.id));$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');showTip('Silindi.');}catch(e){b.disabled=false;b.textContent='Sil';showTip('Silinemedi: '+esc(e.message||e));}};
+      $('sx').before(b);}});yerL.addLayer(mk);});yerVis();}
+function yerVis(){if(map.getZoom()>=18){if(!map.hasLayer(yerL))yerL.addTo(map);}else map.removeLayer(yerL);}
+map.on('zoomend',yerVis);
+async function loadYer(){try{const r=await fetch('https://raw.githubusercontent.com/zar0ks1/kapi-bul/main/yerler.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const l=await r.json();if(Array.isArray(l)){yerler=l;store.set('kb-yerler',l);drawYer();}}catch(e){}}
+const b64e=str=>{const u=new TextEncoder().encode(str);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(b);};
+const b64d=c=>new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\s/g,'')),ch=>ch.charCodeAt(0)));
+async function ghSave(fn,tries){
+  const h={Authorization:'Bearer '+ghTok(),Accept:'application/vnd.github+json'};
+  const g=await fetch(GH+'?ref=main&t='+Date.now(),{headers:h,cache:'no-store'});
+  if(g.status===401||g.status===403)throw new Error('anahtar geçersiz ya da yetkisiz');
+  let sha=null,l=[];if(g.ok){const j=await g.json();sha=j.sha;try{l=JSON.parse(b64d(j.content))}catch(e){l=[]}}else if(g.status!==404)throw new Error('GitHub '+g.status);
+  const nl=fn(l);
+  const p=await fetch(GH,{method:'PUT',headers:h,body:JSON.stringify({message:'Kapı Bul: yerler güncellendi',content:b64e(JSON.stringify(nl,null,0)+'\n'),branch:'main',...(sha?{sha}:{})})});
+  if(p.status===409&&!(tries>0))return ghSave(fn,1);
+  if(!p.ok)throw new Error('GitHub '+p.status);
+  yerler=nl;store.set('kb-yerler',nl);drawYer();
+}
+function yerForm(ll,info){
+  const f=document.createElement('div');f.className='stform';
+  f.innerHTML='<input id="yrm" placeholder="Mahalle" autocomplete="off" maxlength="40"><input id="yry" placeholder="Sokak / Cadde" autocomplete="off" maxlength="60"><input id="yrno" class="stno" placeholder="No" autocomplete="off" maxlength="10"><input id="yrn" placeholder="Not (isteğe bağlı)" autocomplete="off" maxlength="40"><button type="button" id="yrsave">Kaydet</button>';
+  $('addyr').replaceWith(f);$('yrm').value=info&&info.mah?tc(info.mah):'';$('yry').value=info&&info.street?info.street:'';$('yrno').focus();
+  document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');
+  const save=async()=>{const no=$('yrno').value.trim().toLocaleUpperCase('tr-TR'),y=$('yry').value.trim();if(!no||!y){($('yrno').value.trim()?$('yry'):$('yrno')).style.borderColor='#d93025';return;}
+    const rec={id:Date.now().toString(36),c:[+ll.lat.toFixed(6),+ll.lng.toFixed(6)],m:$('yrm').value.trim().toLocaleUpperCase('tr-TR'),y,no,not:$('yrn').value.trim(),t:new Date().toISOString().slice(0,10)};
+    $('yrsave').disabled=true;$('yrsave').textContent='Kaydediliyor…';
+    try{await ghSave(l=>l.concat([rec]));f.innerHTML='<span class="stok">✓ Kaydedildi — telefonlarda birkaç dakika içinde görünür</span>';}
+    catch(e){$('yrsave').disabled=false;$('yrsave').textContent='Kaydet';showTip('Kaydedilemedi: '+esc(e.message||e),7000);}};
+  $('yrsave').onclick=save;f.addEventListener('keydown',e=>{if(e.key==='Enter')save();});
+}
+/* yönetim: adres çubuğuna #yonet yazınca GitHub anahtarı girilir (sadece senin PC'nde saklanır) */
+function yonet(){if(location.hash!=='#yonet')return;history.replaceState(null,'',location.pathname);
+  const d=document.createElement('div');d.className='ynt';d.innerHTML='<div><b>Numara ekleme (yönetim)</b><p>GitHub anahtarını yapıştır. Sadece bu cihazda saklanır.</p><input id="ghk" type="password" autocomplete="off" placeholder="github_pat_…"><div class="yb"><button type="button" id="ghs">Kaydet</button><button type="button" id="ghd" class="ghost">Anahtarı sil</button><button type="button" id="ghc" class="ghost">Kapat</button></div><p class="hint" id="ghm">'+(ghTok()?'Bu cihazda anahtar kayıtlı.':'Bu cihazda anahtar yok.')+'</p></div>';
+  document.body.appendChild(d);const close=()=>d.remove();
+  $('ghs').onclick=()=>{const v=$('ghk').value.trim();if(!v)return;try{localStorage.setItem('kb-gh',v)}catch(e){}$('ghm').textContent='Kaydedildi. Haritada bir yere dokun → "+ Numara".';setTimeout(close,1500);};
+  $('ghd').onclick=()=>{try{localStorage.removeItem('kb-gh')}catch(e){}$('ghm').textContent='Anahtar silindi.';};$('ghc').onclick=close;}
+window.addEventListener('hashchange',yonet);
+drawYer();loadYer();setTimeout(yonet,300);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadYer();});
 /* ---- duraklar: kayıtlı numaralı iğneler ---- */
 map.createPane('stops');map.getPane('stops').style.zIndex=640;
 let stops=store.get('kb-stops')||[];const stopL=L.layerGroup().addTo(map);
