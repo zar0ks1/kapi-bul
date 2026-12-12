@@ -271,7 +271,24 @@ function mahVis(){if(map.getZoom()<=15){if(!map.hasLayer(mahL))mahL.addTo(map);}
 map.on('zoomend',mahVis);
 
 /* karartma kaldırıldı (akıcılık); eski çağrılar için boş fonksiyon */
-let maskMode=null,maskLines=null;function drawMask(){}
+let maskMode=null,maskLines=null;
+/* karartma: seçili sokak/cadde boyunca açık şerit, gerisi koyu (tek canvas, hafif) */
+map.createPane('dim');map.getPane('dim').style.zIndex=420;map.getPane('dim').style.pointerEvents='none';
+const dimC=document.createElement('canvas');dimC.style.position='absolute';map.getPane('dim').appendChild(dimC);
+function drawMask(){
+  if(maskMode!=='yol'||!maskLines||!maskLines.length){dimC.style.display='none';return;}
+  const sz=map.getSize(),P=0.3,W=sz.x*(1+2*P),H=sz.y*(1+2*P),ox=-sz.x*P,oy=-sz.y*P,dpr=Math.min(2,window.devicePixelRatio||1);
+  L.DomUtil.setPosition(dimC,map.containerPointToLayerPoint([ox,oy]));
+  dimC.width=W*dpr;dimC.height=H*dpr;dimC.style.width=W+'px';dimC.style.height=H+'px';dimC.style.display='';
+  const x=dimC.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.globalCompositeOperation='source-over';
+  x.fillStyle='rgba(12,22,40,0.42)';x.fillRect(0,0,W,H);
+  const mpp=40075016*Math.cos(map.getCenter().lat*Math.PI/180)/(256*Math.pow(2,map.getZoom()));
+  x.globalCompositeOperation='destination-out';x.lineCap='round';x.lineJoin='round';x.strokeStyle='#000';
+  const path=()=>maskLines.forEach(l=>{x.beginPath();l.forEach((p,i)=>{const q=map.latLngToContainerPoint(p);i?x.lineTo(q.x-ox,q.y-oy):x.moveTo(q.x-ox,q.y-oy);});x.stroke();});
+  x.globalAlpha=0.5;x.lineWidth=Math.max(40,90/mpp);path();
+  x.globalAlpha=1;x.lineWidth=Math.max(30,70/mpp);path();
+}
+map.on('moveend zoomend resize',drawMask);map.on('zoomstart',()=>{dimC.style.display='none';});
 const TY={Cadde:'Cad.',Sokak:'Sk.',Bulvar:'Blv.',Meydan:'Mey.',Küme:'Küme Evler'};
 async function streetLines(s){
   const b=s.n.replace(/\.$/,'');const q=x=>"'"+x.replace(/'/g,"''")+"'";
