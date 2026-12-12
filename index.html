@@ -436,16 +436,22 @@ function parseQ(){
   let t=fold($('q').value).replace(/\b(CARSAMBA|SAMSUN)\b/g,' ').replace(/\b\w+ MAH(ALLESI)?\b/g,' ').replace(/\b(DAIRE|KAT)\b\s*\S*/g,' ');
   let no='';const m=t.match(/\bNO\s*([0-9]+[A-Z]?(?:\s*[\/-]\s*[0-9A-Z]+)?)/)||t.match(/\s([0-9]+\s?[A-Z]?(?:\s*[\/.-]\s*[0-9A-Z]+)?)\s*$/);
   if(m){no=m[1].replace(/\s+/g,'').replace(/[.-]/,'/');t=t.replace(m[0],' ');}
-  t=t.replace(/\bNO\b/g,' ').replace(/\b(SOKAGI|SOKAK|SOK|SK|CADDESI|CADDE|CAD|CD|BULVARI|BLV|BUL|YOLU)\b/g,' ').replace(/(^|\s)[\/-]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
+  t=t.replace(/\bNO\b/g,' ').replace(/\b(SOKAGI|SOKAK|SOKK|SOK|SK|CADDESI|CADDE|CADD|CADE|CAD|CDD|CD|BULVARI|BLV|BUL|YOLU)\b/g,' ').replace(/(^|\s)[\/-]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
   return{st:t,no};
 }
 let noT=null;
+/* "değirmen başı cadd emek" → sokak: Değirmenbaşı, aranan bina: emek (boşluk farkını önemseme) */
+function splitSR(st,only){const sw=st.split(' ').filter(Boolean);if(sw.length<2)return null;const ns=x=>fold(x).replace(/[\s.]/g,'');
+  const list=only||streets;const all=sw.join('');if(!only&&list.some(s=>ns(s.n).startsWith(all)))return null; /* hâlâ sokak adı yazılıyor */
+  for(let k=sw.length-1;k>=1;k--){const pre=sw.slice(0,k).join(''),rem=sw.slice(k).join(' ');if((rem.match(/\p{L}/gu)||[]).length<2)continue;
+    const hit=list.find(s=>ns(s.n.replace(/\.$/,''))===pre)||(pre.length>=6?list.find(s=>ns(s.n).startsWith(pre)):null);
+    if(hit)return {s:hit,rem};}
+  return null;}
 $('q').addEventListener('input',()=>{
   const {st,no}=parseQ();
   /* sokak seçiliyken ardından bina/yer adı yazılırsa: o sokaktaki binalarda ara */
-  if(cur&&st&&!no){const cw=fold(cur.n.replace(/\.$/,'')).split(' ').filter(Boolean),sw=st.split(' ');
-    if(sw.length>cw.length&&cw.every((w,i)=>sw[i]===w)){const rem=sw.slice(cw.length).join(' ');
-      if((rem.match(/\p{L}/gu)||[]).length>=2){$('sug').innerHTML='<span id="poiS"></span>';clearTimeout(poiT);clearTimeout(noT);const c0=cur;poiT=setTimeout(()=>poiSearch(rem,c0),300);return;}}}
+  if(st&&!no){const sp=splitSR(st,cur?[cur]:null);
+    if(sp&&(!cur||sp.s===cur)){$('sug').innerHTML=(cur?'':'<button type="button" data-i="0">'+esc(sp.s.disp)+(sp.s.tag?' <small>· '+esc(sp.s.tag)+'</small>':'')+'</button>')+'<span id="poiS"></span>';window._sg=[{s:sp.s,sc:100}];clearTimeout(poiT);clearTimeout(noT);poiT=setTimeout(()=>poiSearch(sp.rem,sp.s),300);return;}}
   if(cur&&st&&score(st,cur)>=90){$('sug').innerHTML='';clearTimeout(noT);if(up(no)!==lastNoQ)noT=setTimeout(()=>{$('sheet').hidden=true;map.removeLayer(pin);goNo(cur,no,false);},400);return;}
   if(cur&&(!st||score(st,cur)<90)){cur=null;highlight('');lastNoQ=null;maskMode=data&&data.poly?'mah':null;maskLines=null;drawMask();drawDoors();}
   if(!st){$('sug').innerHTML='';return;}
