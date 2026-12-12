@@ -228,8 +228,8 @@ function kapiFor(list){ /* seçili mahalle(ler) kırmızı, diğerleri gri — s
 }
 /* aranan numara vurgusu (güncel veriden) */
 const hl=L.tileLayer.wms(WMS,{zIndex:7,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,minNativeZoom:19,maxNativeZoom:19,maxZoom:19,updateWhenZooming:false,keepBuffer:0,minZoom:18,SLD_BODY:SLDH+SLDT});
-/* uzaktan da görünsün: aynı yeşil nokta, iri ve halkalı (z14–17) */
-const hlF=L.tileLayer.wms(WMS,{zIndex:8,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:17,minZoom:14,updateWhenZooming:false,keepBuffer:0,SLD_BODY:SLDH+SLDT});
+/* uzaktan da görünsün: aynı yeşil nokta, iri ve halkalı (z11–17) */
+const hlF=L.tileLayer.wms(WMS,{zIndex:8,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:17,minZoom:11,updateWhenZooming:false,keepBuffer:0,SLD_BODY:SLDH+SLDT});
 const hl2=L.tileLayer.wms(WMS,{zIndex:8,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,minNativeZoom:19,maxNativeZoom:19,maxZoom:19,updateWhenZooming:false,keepBuffer:0,minZoom:18,SLD_BODY:SLDH+SLDT});
 function highlight(no,street){
   if(!no){map.removeLayer(hl);map.removeLayer(hl2);map.removeLayer(hlF);return;}
@@ -247,7 +247,8 @@ function highlight(no,street){
   hl2.setParams({SLD_BODY:SLDH+'<ogc:Filter>'+c2+'</ogc:Filter>'+DOT(40,'#7b2cbf')+lab+SLDT});
   if(!map.hasLayer(hl2))hl2.addTo(map);
 }
-const pin=L.circleMarker([0,0],{radius:11,color:'#fff',weight:3,fillColor:'#f08a00',fillOpacity:1});
+map.createPane('pinP');map.getPane('pinP').style.zIndex=660;map.getPane('pinP').style.pointerEvents='none';
+const pin=L.circleMarker([0,0],{pane:'pinP',renderer:L.svg({pane:'pinP'}),radius:12,color:'#fff',weight:4,fillColor:'#f08a00',fillOpacity:1,interactive:false}); /* dokunduğun yer: her zoomda en üstte */
 let me=null;
 /* Sabit blok adları: Kirazlıkçay TOKİ Konutları (kaynak: © OpenStreetMap katkıcıları, ODbL; 10.12.2026 alındı) */
 map.attributionControl.addAttribution('Blok adları © OpenStreetMap katkıcıları');
