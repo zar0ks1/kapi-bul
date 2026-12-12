@@ -482,7 +482,7 @@ let justChose=false;
 $('q').addEventListener('focus',()=>{if(!justChose)setTimeout(()=>$('q').select(),0);});
 $('q').addEventListener('blur',()=>{setTimeout(()=>{window.scrollTo(0,0);map.invalidateSize();},120);});
 window.addEventListener('resize',()=>{window.scrollTo(0,0);});
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){if(cur){$('q').blur();}else if(window._sg&&window._sg.length){go(window._sg[0].s,true);}}});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'||e.keyCode===13){e.preventDefault();const hasNo=!!parseQ().no;if(!cur&&window._sg&&window._sg.length)go(window._sg[0].s,true);if(cur||hasNo){$('q').blur();setTimeout(()=>{$('q').blur();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();},120);}}});
 $('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p!=null){goPoi(window._poi[+b.dataset.p]);return;}
   if(b.dataset.a!=null){const x=window._alt[+b.dataset.a];const raw=$('q').value;activate([x.m]).then(()=>{const s2=streets.find(z=>z.n===x.s.n);if(s2){$('q').value=raw;go(s2,true);showTip('<b style="color:#c4320a">❗ '+esc(tc(x.m))+'</b> mahallesine geçildi; sokak orada bulundu.',6000);}});return;}go(window._sg[+b.dataset.i].s,true);};
 function goPoi(x){$('q').blur();$('sug').innerHTML='';cur=null;maskMode=null;drawMask();highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tcp(x.n));}
@@ -521,6 +521,7 @@ function goNo(s,no,first){
 }
 /* dokun → en yakın kapı noktasına otur */
 map.on('click',async e=>{
+  if(document.activeElement===$('q')){$('q').blur();return;} /* klavye açıkken haritaya dokunmak sadece klavyeyi kapatsın */
   if(map.getZoom()<=17){const all=await loadAllMah();const pt=[e.latlng.lat,e.latlng.lng];const hit=all&&all.find(m=>inPoly(pt,m.p));
     if(hit&&MAHS.includes(hit.n)){setMah(hit.n);return;}}
   if(lastNo&&!noUsed&&cur&&map.getZoom()>=17){choose(e.latlng,true);return;} /* arama sonrası ilk dokunuş = yeşil kapı (yakalama yok, zoom şartı yok) */
