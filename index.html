@@ -411,8 +411,9 @@ async function drawCut(){
 map.createPane('dim',map.getPane('rotatePane'));map.getPane('dim').style.zIndex=420;map.getPane('dim').style.pointerEvents='none';
 const dimC=document.createElement('canvas');dimC.style.position='absolute';map.getPane('dim').appendChild(dimC);
 /* döndürülebilen katmanda, görünümü her yönde kaplayan kare tuval */
-function frame(P,maxDpr){const sz=map.getSize(),side=Math.ceil(Math.hypot(sz.x,sz.y)*(1+P)),c=map.latLngToLayerPoint(map.getCenter());
-  return {W:side,H:side,o:L.point(Math.round(c.x-side/2),Math.round(c.y-side/2)),dpr:Math.min(maxDpr,window.devicePixelRatio||1)};}
+function frame(P,maxDpr){const sz=map.getSize(),flat=Math.abs(Math.sin(bear()/2))<0.01&&!window.kbDir,c=map.latLngToLayerPoint(map.getCenter()),
+    side=Math.ceil(Math.hypot(sz.x,sz.y)*(1+P*0.3)),W=flat?Math.ceil(sz.x*(1+2*P)):side,H=flat?Math.ceil(sz.y*(1+2*P)):side;
+  return {W,H,o:L.point(Math.round(c.x-W/2),Math.round(c.y-H/2)),dpr:Math.min(maxDpr,window.devicePixelRatio||1)};}
 const bear=()=>(map.getBearing?map.getBearing():0)*Math.PI/180;
 function drawMask(){
   if(maskMode!=='yol'||!maskLines||!maskLines.length){dimC.style.display='none';return;}
@@ -972,14 +973,14 @@ new ResizeObserver(()=>document.documentElement.style.setProperty('--th',documen
 $('tabm').onclick=()=>{$('stp').hidden=true;$('pick').hidden=true;$('sheet').hidden=true;map.removeLayer(pin);autoStop();document.documentElement.style.setProperty('--sh','0px');};
 let locW=null,locPrev=null;
 /* yön: K = kuzey yukarıda (iki parmakla döndürülebilir); YÖN = telefonun baktığı taraf yukarıda */
-let dirMode=false,dirFollow=true;
+let dirMode=false,dirFollow=true,lastTurn=0;
 const norm=a=>((a%360)+540)%360-180;
-function followHead(){if(!dirMode||meHead==null)return;const want=(360-meHead)%360;if(Math.abs(norm(want-map.getBearing()))<5)return;
+function followHead(){if(!dirMode||meHead==null||Date.now()-lastTurn<400)return;const want=(360-meHead)%360;if(Math.abs(norm(want-map.getBearing()))<10)return;lastTurn=Date.now();
   map.setBearing(map.getBearing()+norm(want-map.getBearing()));const el=document.getElementById('mea');if(el)el.style.transform='rotate('+Math.round(meHead+map.getBearing())+'deg)';}
 function dirUi(){const b=bear()*180/Math.PI;$('dirn').style.transform='rotate('+Math.round(b)+'deg)';$('dirt').textContent=dirMode?'YÖN':'K';$('dir').classList.toggle('on',dirMode);
   const el=document.getElementById('mea');if(el&&meHead!=null)el.style.transform='rotate('+Math.round(meHead+b)+'deg)';}
 map.on('rotate',dirUi);
-function setDir(on){dirMode=on;
+function setDir(on){dirMode=on;window.kbDir=on;lastTurn=0;
   if(on){dirFollow=true;map.touchRotate.disable();$('loc').onclick();followHead();showTip('<b>Yönüme göre:</b> baktığın taraf yukarıda. Ekranda sağdaysa sağa, soldaysa sola dön.');}
   else{map.touchRotate.enable();map.setBearing(0);showTip('<b>Kuzey yukarıda</b> sabit.');}
   dirUi();}
@@ -1056,7 +1057,7 @@ $('dl').onclick=async()=>{
 map.createPane('offv',map.getPane('rotatePane'));map.getPane('offv').style.zIndex=300;map.getPane('offv').style.pointerEvents='none';
 const offC=document.createElement('canvas');offC.className='leaflet-zoom-animated';offC.style.position='absolute';offC.style.display='none';map.getPane('offv').appendChild(offC);
 let offHl=null; /* {no,street} */
-const OFFP=0.4;let drawnO=null,local=false,offLoaded=false,drawnC=null,drawnZ=0; /* local: harita telefondaki veriden çiziliyor */
+const OFFP=0.25;let drawnO=null,local=false,offLoaded=false,drawnC=null,drawnZ=0; /* local: harita telefondaki veriden çiziliyor */
 /* mahalle indirildiyse harita yalnız telefondaki veriden çizilir; internet aranmaz */
 function refreshOff(){if(!offLoaded)return;const on=off.size>0&&(ovw||sel.some(m=>off.has(m)));
   if(on!==local){local=on;offMode=on;for(const n of ['tilePane','base','roads'])map.getPane(n).style.display=on?'none':'';}
@@ -1067,24 +1068,24 @@ function zoomOff(center,zoom){if(!local||!drawnO)return;const scale=map.getZoomS
   L.DomUtil.setTransform(offC,drawnO.multiplyBy(scale).subtract(map._getNewPixelOrigin(center,zoom)),scale);}
 map.on('zoomanim',e=>zoomOff(e.center,e.zoom));map.on('zoom',()=>zoomOff(map.getCenter(),map.getZoom()));
 /* kaydırırken: kenar boşluğu tükenmeden yeniden çiz, parmak kalkmasını bekleme */
-map.on('move',()=>{if(!local||!drawnC||map.getZoom()!==drawnZ)return;const sz=map.getSize();
+map.on('move',()=>{if(!local||!drawnC||fingers>1||map.getZoom()!==drawnZ)return;const sz=map.getSize();
   if(map.project(map.getCenter(),drawnZ).distanceTo(map.project(drawnC,drawnZ))>Math.min(sz.x,sz.y)*OFFP*0.6)drawOff();});
 /* dönerken: açı belli ölçüde değişince yazıları yeniden düzelt */
-let drawnB=0,rotT=null;
-map.on('rotate',()=>{if(!local)return;clearTimeout(rotT);if(Math.abs(Math.atan2(Math.sin(bear()-drawnB),Math.cos(bear()-drawnB)))>0.2)drawOff();else rotT=setTimeout(drawOff,160);});
+let drawnB=0,rotT=null;const PW=new WeakMap();
+map.on('rotate',()=>{if(!local)return;clearTimeout(rotT);const go=()=>{if(fingers)rotT=setTimeout(go,120);else drawOff();};rotT=setTimeout(go,200);});
 const hits=(b,v)=>!(b[2]<v.getSouth()||b[0]>v.getNorth()||b[3]<v.getWest()||b[1]>v.getEast());
 const sameSt=(a,b)=>!b||fold(a).replace(/[\s.]/g,'').includes(fold(b).replace(/[\s.]/g,''));
 function drawOff(){
   if(!local){offC.style.display='none';return;}
   drawnC=map.getCenter();drawnZ=map.getZoom();drawnB=bear();clearTimeout(rotT);
-  const z=map.getZoom(),f=frame(OFFP,1.75),{W,H,dpr}=f,br=drawnB;drawnO=f.o.add(map.getPixelOrigin());
+  const z=map.getZoom(),f=frame(OFFP,1.5),{W,H,dpr}=f,br=drawnB;drawnO=f.o.add(map.getPixelOrigin());
   L.DomUtil.setPosition(offC,f.o);
   offC.width=W*dpr;offC.height=H*dpr;offC.style.width=W+'px';offC.style.height=H+'px';offC.style.display='';
   const x=offC.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.lineJoin='round';x.lineCap='round';x.textAlign='center';x.textBaseline='middle';
-  const pt=p=>{const q=map.latLngToLayerPoint(p);return [q.x-f.o.x,q.y-f.o.y];};
+  const sc=Math.pow(2,z),pt=p=>{let w=PW.get(p);if(!w){w=map.project(p,0);PW.set(p,w);}return [w.x*sc-drawnO.x,w.y*sc-drawnO.y];};
   const line=l=>l.forEach((p,i)=>{const q=pt(p);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);});
   const text=(s,X,Y,size,color)=>{x.font='bold '+size+'px system-ui,sans-serif';x.lineWidth=4;x.strokeStyle='#fff';x.strokeText(s,X,Y);x.fillStyle=color;x.fillText(s,X,Y);};
-  const v=L.latLngBounds(map.unproject(drawnO,z),map.unproject(drawnO.add([W,H]),z)),recs=[...off.values()];
+  const v=L.latLngBounds(map.unproject(drawnO,z),map.unproject(drawnO.add([W,H]),z)),recs=[...off.values()].filter(r=>ovw||!sel.length||sel.includes(r.m)||(typeof pack!=='undefined'&&pack&&pack.includes(r.m))||r.m===cutExtra);
   /* yazılar harita dönse de ekrana göre düz dursun */
   const up2=(q,fn)=>{x.save();x.translate(q[0],q[1]);x.rotate(-br);fn();x.restore();};
   if(z<=17&&allMah){x.strokeStyle='#f08a00';x.lineWidth=2;for(const m of allMah)for(const pg of m.p){x.beginPath();line(pg[0]);x.closePath();x.stroke();}}
@@ -1135,7 +1136,7 @@ function roadNames(x,recs,pt,text,v,z,br){
   x.font='bold '+size+'px system-ui,sans-serif';
   const short=s=>z>=18?s:s.replace(/ Soka[kğ]ı?$/,' Sk.').replace(/ Caddesi$/,' Cd.').replace(/ Bulvarı$/,' Blv.');
   const L=[];
-  for(const c of chains(recs)){
+  for(const c of chains(recs)){if(!hits(c.b,v))continue;
     const P=c.p.map(pt),D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
     const len=D[D.length-1],s=short(tc(c.n)),w=x.measureText(s).width;if(len<Math.min(22,w*0.5))continue;L.push({P,D,len,s,w});}
   const put=(c,m)=>{const {P,D,s,w}=c,at=d=>{let i=1;while(i<P.length-1&&D[i]<d)i++;const l=D[i]-D[i-1],t=l?(d-D[i-1])/l:0;return [P[i-1][0]+(P[i][0]-P[i-1][0])*t,P[i-1][1]+(P[i][1]-P[i-1][1])*t];};
@@ -1151,7 +1152,10 @@ function roadNames(x,recs,pt,text,v,z,br){
   for(const c of [...L].sort((a,b)=>a.len-b.len))F.some(f=>put(c,c.len*f));
   for(const c of L){const count=Math.floor(c.len/320);if(count>1)for(let k=0;k<count;k++)F.some(f=>put(c,c.len*(k+f)/count));}
 }
-map.on('moveend zoomend resize',refreshOff);
+let fingers=0,drawT=null;
+for(const ev of ['touchstart','touchend','touchcancel'])map.getContainer().addEventListener(ev,e=>{fingers=e.touches.length;},{passive:true,capture:true});
+function later(){clearTimeout(drawT);drawT=setTimeout(()=>{if(fingers)later();else refreshOff();},100);}
+map.on('moveend zoomend resize',later);
 function firstRun(){
   if(off.size)return;multi=true;pickSel=new Set(pack||sel);$('pick').hidden=false;$('pq').value='';drawPick();
 }
