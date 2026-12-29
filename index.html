@@ -623,7 +623,6 @@ async function poiSearch(q0,near){
 let justChose=false;
 /* Android: klavye geri tuşuyla kapanınca kutu seçili kalıyor, tekrar dokununca klavye açılmıyordu */
 $('q').addEventListener('pointerdown',()=>{if(document.activeElement===$('q')&&window.visualViewport&&visualViewport.height>screen.height*0.7)$('q').blur();});
-$('q').addEventListener('focus',()=>{if(!justChose)setTimeout(()=>$('q').select(),0);});
 $('q').addEventListener('blur',()=>{setTimeout(()=>{window.scrollTo(0,0);map.invalidateSize();},120);});
 window.addEventListener('resize',()=>{window.scrollTo(0,0);});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'||e.keyCode===13){e.preventDefault();const hasNo=!!parseQ().no;if(!cur&&window._sg&&window._sg.length)go(window._sg[0].s,true);if(cur||hasNo){$('q').blur();setTimeout(()=>{$('q').blur();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();},120);}}});
