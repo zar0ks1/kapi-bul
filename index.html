@@ -467,19 +467,9 @@ $('ref').onclick=()=>sel.length&&activate(sel,true);
 $('packrow').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pkx'){pack=null;store.set('kb-pack',null);drawPack();syncRoads();drawCut();return;}if(b.dataset.pm&&b.dataset.pm!==mah)activate([b.dataset.pm]);};
 $('ref2').onclick=()=>{$('pick').hidden=true;sel.length&&activate(sel,true);};
 function setMah(m,force){return setSel([m],force);}
-/* GÜNCEL kapı numaraları yalnız belediyenin harita katmanında (GetFeatureInfo). cbsproxy'deki ykr_kapi listesi ESKİ numaraları verir, kullanma. */
+/* GÜNCEL kapı numaraları: public.kentrehberi_kapi (haritada görünen veri). public.ykr_kapi tablosu ESKİ numaraları verir, kullanma. */
 const KV=2; /* numara verisinin sürümü */
-/* GeoServer bu cevaba CORS izni vermiyor; sunduğu JSONP kullanılır. Gelen betik uygulamaya (ve kayıtlarına) erişemesin diye yalıtılmış çerçevede çalışır. */
-const getP=u=>new Promise((res,rej)=>{const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.hidden=true;let t=0;
-  const done=(err,v)=>{clearTimeout(t);removeEventListener('message',on);f.remove();err?rej(new Error(err)):res(v);};
-  const on=ev=>{if(ev.source!==f.contentWindow)return;const j=ev.data;j&&Array.isArray(j.features)?done(null,j.features):done(j===2?'sunucu betiği yüklenemedi':j===1?'veri gelmedi (boş cevap)':'veri gelmedi: '+JSON.stringify(j).slice(0,120));};
-  t=setTimeout(()=>done('sunucu cevap vermedi'),45000);addEventListener('message',on);
-  f.srcdoc='<script>function kbcb(j){parent.postMessage(j,"*")}var parseResponse=kbcb<\/script><script src="'+u.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" onload="parent.postMessage(1,\'*\')" onerror="parent.postMessage(2,\'*\')"><\/script>';
-  document.body.appendChild(f);});
-const kapiNow=m=>getP(WMS+'?'+new URLSearchParams({service:'WMS',version:'1.1.1',request:'GetFeatureInfo',layers:'002_kentrehberi_kapi',query_layers:'002_kentrehberi_kapi',styles:'',srs:'EPSG:4326',
-  bbox:'36.4,40.9,37.1,41.5',width:30,height:20,x:15,y:10,buffer:40,feature_count:100000,info_format:'text/javascript',format_options:'callback:kbcb',propertyName:'mahalle_id,yol_adi,kapi_no,eski_kapi_no,poly',
-  CQL_FILTER:"mahalle_adi='"+m.replace(/'/g,"''")+"'",
-  SLD_BODY:'<StyledLayerDescriptor version="1.0.0"><NamedLayer><Name>002_kentrehberi_kapi</Name><UserStyle><FeatureTypeStyle><Rule><PointSymbolizer/></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>'})).then(f=>f.filter(x=>x.geometry&&x.properties.kapi_no));
+const kapiNow=m=>getJ(API2+'collection=public.kentrehberi_kapi&limit=30000&filter='+encodeURIComponent("mahalle_adi='"+m.replace(/'/g,"''")+"'")).then(f=>f.filter(x=>x.geometry&&x.properties.kapi_no));
 async function loadMah(m,force){
   const c=!force&&store.get('kb-p5-'+m);if(c)return c;
   await offReady;const o=off.get(m);if(o&&(!force||offMode||!navigator.onLine))return o.d;
