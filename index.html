@@ -930,18 +930,27 @@ function drawDl(){
 $('dl').onclick=async()=>{
   const l=dlList(),b=$('dl'),info=$('dlinfo');dlBusy=true;b.disabled=true;let i=0;
   try{for(const m of l){i++;await download(m,s=>{b.textContent='İndiriliyor '+i+'/'+l.length+': '+s+'…';});}
-    dlBusy=false;drawPick();showTip('✓ İndirildi. Artık internetsiz de açılır.',6000);
+    dlBusy=false;refreshOff();drawPick();showTip('✓ İndirildi. Artık internetsiz de açılır.',6000);
   }catch(err){dlBusy=false;drawDl();info.textContent=tc(l[i-1])+' indirilemedi: '+(err&&err.name==='AbortError'?'sunucu cevap vermedi':(err&&err.message)||err)+'. Tekrar dene.';}
   b.disabled=false;
 };
 /* çevrimdışı çizim */
 map.createPane('offv');map.getPane('offv').style.zIndex=300;map.getPane('offv').style.pointerEvents='none';
-const offC=document.createElement('canvas');offC.style.position='absolute';offC.style.display='none';map.getPane('offv').appendChild(offC);
+const offC=document.createElement('canvas');offC.className='leaflet-zoom-animated';offC.style.position='absolute';offC.style.display='none';map.getPane('offv').appendChild(offC);
 let offHl=null; /* {no,street} */
+let local=false,drawnC=null,drawnZ=0; /* local: harita telefondaki veriden çiziliyor */
+/* indirilen mahalledeysek internet olsa da telefondan çiz (bekleme yok); uzak görünümde ve indirilmemiş yerde internetten */
+const inDl=()=>{if(map.getZoom()<15)return false;const c=map.getCenter(),q=[c.lat,c.lng];return [...off.values()].some(r=>r.d.poly&&inPoly(q,r.d.poly));};
+function refreshOff(){const on=offMode||inDl();if(on!==local){local=on;for(const n of ['tilePane','base','roads'])map.getPane(n).style.display=on?'none':'';}drawOff();}
+/* yakınlaştırırken çizim silinmesin, haritayla birlikte büyüyüp küçülsün */
+function zoomOff(center,zoom){if(!local||!drawnC)return;const scale=map.getZoomScale(zoom,drawnZ),half=map.getSize().multiplyBy(0.5+0.3);
+  L.DomUtil.setTransform(offC,half.multiplyBy(-scale).add(map.project(drawnC,zoom)).subtract(map._getNewPixelOrigin(center,zoom)),scale);}
+map.on('zoomanim',e=>zoomOff(e.center,e.zoom));map.on('zoom',()=>zoomOff(map.getCenter(),map.getZoom()));
 const hits=(b,v)=>!(b[2]<v.getSouth()||b[0]>v.getNorth()||b[3]<v.getWest()||b[1]>v.getEast());
 const sameSt=(a,b)=>!b||fold(a).replace(/[\s.]/g,'').includes(fold(b).replace(/[\s.]/g,''));
 function drawOff(){
-  if(!offMode){offC.style.display='none';return;}
+  if(!local){offC.style.display='none';return;}
+  drawnC=map.getCenter();drawnZ=map.getZoom();
   const sz=map.getSize(),P=0.3,W=sz.x*(1+2*P),H=sz.y*(1+2*P),ox=-sz.x*P,oy=-sz.y*P,dpr=Math.min(2,window.devicePixelRatio||1),z=map.getZoom();
   L.DomUtil.setPosition(offC,map.containerPointToLayerPoint([ox,oy]));
   offC.width=W*dpr;offC.height=H*dpr;offC.style.width=W+'px';offC.style.height=H+'px';offC.style.display='';
@@ -963,18 +972,17 @@ function drawOff(){
     const q=pt([k[1],k[2]]),R=z>=18?20:12;x.fillStyle=g?'#1f8a4c':'#7b2cbf';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(q[0],q[1],R,0,7);x.fill();x.stroke();
     if(z>=18){x.font='bold 17px system-ui,sans-serif';x.fillStyle='#fff';x.fillText(k[3],q[0],q[1]);}});
 }
-map.on('moveend zoomend resize',drawOff);map.on('zoomstart',()=>{offC.style.display='none';});
+map.on('moveend zoomend resize',refreshOff);
 /* internet var mı: telefon "bağlı" dese de asansörde istek gitmez, o yüzden gerçek isteklere de bak */
 let probeT=null,probing=false;
 const ping=async()=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),4000);
   try{return (await fetch(API2+'collection=public.ykr_mahalle&limit=1&_='+Date.now(),{signal:ctl.signal,cache:'no-store'})).ok;}catch(e){return false;}finally{clearTimeout(t);}};
 function setOff(on){
   if(on&&!off.size)on=false;if(on===offMode)return;offMode=on;
-  map.getPane('tilePane').style.display=on?'none':'';map.getPane('base').style.display=on?'none':'';
   clearInterval(probeT);
   if(on){probeT=setInterval(async()=>{if(navigator.onLine&&await ping())setOff(false);},10000);showTip('İnternet yok: <b>indirilen harita</b> gösteriliyor.',5000);}
-  else{map.eachLayer(l=>{if(l.wmsParams&&l.redraw)l.redraw();});showTip('İnternet geldi: güncel haritaya dönüldü.');}
-  drawOff();
+  else{map.eachLayer(l=>{if(l.wmsParams&&l.redraw)l.redraw();});showTip('İnternet geldi.');}
+  refreshOff();
 }
 async function check(){if(probing||offMode||!off.size)return;probing=true;if(!navigator.onLine||!await ping())setOff(true);probing=false;}
 map.eachLayer(l=>{if(l.wmsParams)l.on('tileerror',check);});
@@ -982,7 +990,9 @@ map.on('layeradd',e=>{const l=e.layer;if(l.wmsParams&&!l._chk){l._chk=1;l.on('ti
 let slowT=null;map.on('movestart',()=>{clearTimeout(slowT);slowT=setTimeout(()=>{let busy=false;map.eachLayer(l=>{if(l.wmsParams&&l._loading)busy=true;});if(busy)check();},2500);});
 window.addEventListener('offline',()=>setOff(true));
 window.addEventListener('online',async()=>{if(offMode&&await ping())setOff(false);});
-offReady.then(()=>{drawDl();check();});
+/* 7 günden eski indirmeler internet varken arka planda yenilenir */
+async function autoUpdate(){for(const r of [...off.values()]){if(Date.now()-r.t<7*864e5||!navigator.onLine)continue;try{await download(r.m,()=>{});refreshOff();}catch(e){}}}
+offReady.then(()=>{drawDl();refreshOff();check();setTimeout(autoUpdate,4000);});
 /* ---- TOKİ Paket: bloklardaki paketler; yalnız bu telefonda saklanır (depoya gitmez) ---- */
 let tkv=store.get('kb-toki')||{},tkDraft={},tkCur=null;
 const TKH=['İsim','Soyisim','Kat','Daire'];
