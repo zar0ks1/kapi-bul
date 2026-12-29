@@ -553,6 +553,10 @@ function parseQ(){
   return{st:t,no};
 }
 let noT=null;
+/* yazılan numara bu sokakta tek bir kapıyı gösteriyor mu ("1" yazınca "12" de olabiliyorsa gösterme) */
+function sureNo(s,no){const k=up(no);let exact=false;for(const p of s.pts){const g=up(p[2]);if(g===k)exact=true;else if(g.startsWith(k))return false;}return exact;}
+/* adres yeterince yazıldıysa Enter beklemeden git */
+function autoGo(s,no){const sure=sureNo(s,no);clearTimeout(noT);noT=setTimeout(()=>{go(s,false);if(sure)$('q').blur();},sure?150:600);}
 /* "değirmen başı cadd emek" → sokak: Değirmenbaşı, aranan bina: emek (boşluk farkını önemseme) */
 function splitSR(st,only){const sw=st.split(' ').filter(Boolean);if(sw.length<2)return null;const ns=x=>fold(x).replace(/[\s.]/g,'');
   const list=only||streets;const all=sw.join('');if(!only&&list.some(s=>ns(s.n).startsWith(all)))return null; /* hâlâ sokak adı yazılıyor */
@@ -565,11 +569,13 @@ $('q').addEventListener('input',()=>{
   /* sokak seçiliyken ardından bina/yer adı yazılırsa: o sokaktaki binalarda ara */
   if(st&&!no){const sp=splitSR(st,cur?[cur]:null);
     if(sp&&(!cur||sp.s===cur)){$('sug').innerHTML=(cur?'':'<button type="button" data-i="0">'+esc(sp.s.disp)+(sp.s.tag?' <small>· '+esc(sp.s.tag)+'</small>':'')+'</button>')+'<span id="poiS"></span>';window._sg=[{s:sp.s,sc:100}];clearTimeout(poiT);clearTimeout(noT);poiT=setTimeout(()=>poiSearch(sp.rem,sp.s),300);return;}}
-  if(cur&&st&&score(st,cur)>=90){$('sug').innerHTML='';clearTimeout(noT);if(up(no)!==lastNoQ)noT=setTimeout(()=>{$('sheet').hidden=true;map.removeLayer(pin);goNo(cur,no,false);},400);return;}
+  if(cur&&st&&score(st,cur)>=90){$('sug').innerHTML='';clearTimeout(noT);if(up(no)!==lastNoQ){const sure=no&&sureNo(cur,no);noT=setTimeout(()=>{$('sheet').hidden=true;map.removeLayer(pin);goNo(cur,no,false);if(sure)$('q').blur();},sure?150:600);}return;}
   if(cur&&(!st||score(st,cur)<90)){cur=null;highlight('');lastNoQ=null;maskMode=data&&data.poly?'mah':null;maskLines=null;drawMask();drawDoors();}
   if(!st){$('sug').innerHTML='';return;}
   const r=streets.map(s=>({s,sc:score(st,s)})).filter(x=>x.sc>=0).sort((a,b)=>b.sc-a.sc).slice(0,8);
   window._sg=r;
+  clearTimeout(noT);
+  if(no&&r.length&&(r.length===1?r[0].sc>=80:r[0].sc===100&&r[1].sc<100))autoGo(r[0].s,no);
   /* aktif mahallede yoksa paketteki diğer mahallelere bak: kırmızı ❗ ve mahalle adıyla göster */
   let alt=[];if(!r.length&&pack)alt=packSearch(st);window._alt=alt;
   $('sug').innerHTML=r.map((x,i)=>'<button type="button" data-i="'+i+'">'+esc(x.s.disp)+(x.s.tag?' <small>· '+esc(x.s.tag)+'</small>':'')+'</button>').join('')
@@ -622,9 +628,10 @@ window.addEventListener('resize',()=>{window.scrollTo(0,0);});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'||e.keyCode===13){e.preventDefault();const hasNo=!!parseQ().no;if(!cur&&window._sg&&window._sg.length)go(window._sg[0].s,true);if(cur||hasNo){$('q').blur();setTimeout(()=>{$('q').blur();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();},120);}}});
 $('sug').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p!=null){goPoi(window._poi[+b.dataset.p]);return;}
   if(b.dataset.a!=null){const x=window._alt[+b.dataset.a];const raw=$('q').value;activate([x.m]).then(()=>{const s2=streets.find(z=>z.n===x.s.n);if(s2){$('q').value=raw;go(s2,true);showTip('<b style="color:#c4320a">❗ '+esc(tc(x.m))+'</b> mahallesine geçildi; sokak orada bulundu.',6000);}});return;}go(window._sg[+b.dataset.i].s,true);};
-function goPoi(x){$('q').blur();$('sug').innerHTML='';cur=null;maskMode=null;drawMask();highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tcp(x.n));}
+function goPoi(x){clearTimeout(noT);$('q').blur();$('sug').innerHTML='';cur=null;maskMode=null;drawMask();highlight('');drawDoors();const ll=L.latLng(x.c[0],x.c[1]);map.setView(ll,19);pin.setLatLng(ll).addTo(map);sheet(ll,false,tcp(x.n));}
 const area=L.circle([0,0],{radius:22,color:'#1a4c9c',weight:3,dashArray:'6 6',fill:false,interactive:false});
 function go(s,fromChip){
+  clearTimeout(noT);
   $('sug').innerHTML='';const {no}=parseQ();cur=s;drawDoors();
   const raw=fold($('q').value);lastType=/\b(CADDESI|CADDE|CAD|CD)\b/.test(raw)?'Cad.':/\b(BULVARI|BLV|BUL)\b/.test(raw)?'Blv.':/\b(SOKAGI|SOKAK|SOK|SK)\b/.test(raw)?'Sk.':'';
   $('sheet').hidden=true;map.removeLayer(pin);
@@ -642,21 +649,21 @@ function goNo(s,no,first){
   if(no){const nn=x=>up(x).replace(/[\s\/.-](?=[A-ZÇĞİÖŞÜ]$)/,'');const k=nn(no);if(!s.pts.some(p=>up(p[2])===up(no))){const p=s.pts.find(p=>nn(p[2])===k);if(p)no=p[2];}}
   lastNo=up(no||'');noUsed=false;lastNoQ=lastNo;highlight(lastNo,s.n);
   if(no){
-    const lp=learnGet(s,lastNo);if(lp){noUsed=true;const ll=L.latLng(lp[0],lp[1]);map.setView(ll,19,{animate:true});pin.setLatLng(ll).addTo(map);const info={mah:s.m||mah,street:streetLabel(),bina:'',no:lastNo};sheet(ll,true,null,info);autoStart(ll,[info.mah?tc(info.mah)+' Mah.':'',info.street,'No: '+lastNo].filter(Boolean).join(', '));return;}
-    const yr=yerFor(s,lastNo);if(yr){map.setView(yr.c,19,{animate:true});showTip('📍 <b>'+esc(yrLbl(yr))+'</b> — senin eklediğin numara.',6000);return;}
+    const lp=learnGet(s,lastNo);if(lp){noUsed=true;const ll=L.latLng(lp[0],lp[1]);map.setView(ll,19,{animate:false});pin.setLatLng(ll).addTo(map);const info={mah:s.m||mah,street:streetLabel(),bina:'',no:lastNo};sheet(ll,true,null,info);autoStart(ll,[info.mah?tc(info.mah)+' Mah.':'',info.street,'No: '+lastNo].filter(Boolean).join(', '));return;}
+    const yr=yerFor(s,lastNo);if(yr){map.setView(yr.c,19,{animate:false});showTip('📍 <b>'+esc(yrLbl(yr))+'</b> — senin eklediğin numara.',6000);return;}
     const n=parseInt(no,10);
     let hit=s.pts.find(p=>up(p[2])===lastNo)||null;const exact=!!hit;
     if(!hit&&!isNaN(n))hit=[...s.pts].sort((a,b)=>Math.abs((parseInt(a[2],10)||1e6)-n)-Math.abs((parseInt(b[2],10)||1e6)-n))[0];
     if(hit){
       /* yeşil işaretin yeri okunamıyor: kısa sokakta tüm sokağı göster, uzunda en olası yere git */
       const sb=L.latLngBounds(s.pts.map(p=>[p[0],p[1]]));const span=sb.getNorthWest().distanceTo(sb.getSouthEast());
-      if(exact){map.setView([hit[0],hit[1]],19,{animate:true});
+      if(exact){map.setView([hit[0],hit[1]],19,{animate:false});
         showTip('<b style="color:#1f8a4c;font-size:18px">✓ '+esc(lastNo)+' bulundu.</b> Kamera kapının olduğu yerde; <b>yeşil noktaya dokun</b>, altta <b>Yol tarifi al</b> çıkar.<br><small>Mor nokta da çıkarsa: o kapının eski numarası '+esc(lastNo)+'; paket eski adresle yazılmış olabilir.</small>',9000);}
-      else{const z=map.getBoundsZoom(sb.pad(0.08));if(z>=18)map.fitBounds(sb.pad(0.08),{maxZoom:19,animate:true});else map.setView([hit[0],hit[1]],18,{animate:true});
+      else{const z=map.getBoundsZoom(sb.pad(0.08));if(z>=18)map.fitBounds(sb.pad(0.08),{maxZoom:19,animate:false});else map.setView([hit[0],hit[1]],18,{animate:false});
         showTip('<b style="color:#b26a00;font-size:18px">'+esc(lastNo)+' eski listede yok.</b> Belediyenin güncel numarasında varsa <b>yeşil nokta</b> olarak görünür: '+(z>=18?'sokağın tamamı ekranda,':'en yakın numaraya gittim,')+' yeşili bul ve dokun. Yeşil yoksa bu numara bu sokakta yok; müşteriyi ara.',12000);}
     }
   }
-  if(first&&!no){map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19});
+  if(first&&!no){map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19,animate:false});
     showTip('<b>'+esc(s.disp)+'</b> seçildi. Şimdi bina numarasını yaz.');}
 }
 /* dokun → en yakın kapı noktasına otur */
@@ -1038,7 +1045,9 @@ map.on('move',()=>{if(!local||!drawnC||fingers>1||map.getZoom()!==drawnZ)return;
 const hits=(b,v)=>!(b[2]<v.getSouth()||b[0]>v.getNorth()||b[3]<v.getWest()||b[1]>v.getEast());
 const sameSt=(a,b)=>!b||fold(a).replace(/[\s.]/g,'').includes(fold(b).replace(/[\s.]/g,''));
 const rz0=z=>z>=19?12:z>=18?9:z>=17?6:z>=16?4:z>=15?3:2;
-function drawOff(){
+let paintQ=0;
+function drawOff(){if(!paintQ)paintQ=requestAnimationFrame(()=>{paintQ=0;paintOff();});}
+function paintOff(){window.kbPaints=(window.kbPaints||0)+1;
   if(!local){offC.style.display='none';return;}
   drawnC=map.getCenter();drawnZ=map.getZoom();
   const sz=map.getSize(),P=OFFP,W=sz.x*(1+2*P),H=sz.y*(1+2*P),ox=-sz.x*P,oy=-sz.y*P,dpr=Math.min(1.5,window.devicePixelRatio||1),z=map.getZoom();
@@ -1116,7 +1125,7 @@ function roadNames(x,recs,pt,text,v,z){
 /* parmak ekrandayken yeniden çizme; bırakınca bir kez çiz */
 let fingers=0,drawT=null;
 for(const ev of ['touchstart','touchend','touchcancel'])map.getContainer().addEventListener(ev,e=>{fingers=e.touches.length;},{passive:true,capture:true});
-function later(){clearTimeout(drawT);drawT=setTimeout(()=>{if(fingers)later();else refreshOff();},100);}
+function later(){clearTimeout(drawT);if(!fingers)refreshOff();else drawT=setTimeout(later,100);}
 map.on('moveend zoomend resize',later);
 function firstRun(){
   if(off.size)return;multi=true;pickSel=new Set(pack||sel);$('pick').hidden=false;$('pq').value='';drawPick();
