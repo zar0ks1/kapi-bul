@@ -1,7 +1,7 @@
-/* Kapı Bul – sadece uygulama kabuğu ve otomatik güncelleme.
-   Harita arşivi yok: belediye harita görüntüleri ve veriler her zaman doğrudan ağdan gelir. */
-const SHELL = 'kb-shell-v37';
-const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+/* Kapı Bul – uygulama kabuğu ve otomatik güncelleme.
+   İndirilen mahalle verisi burada değil, IndexedDB'de durur (index.html). */
+const SHELL = 'kb-shell-v39';
+const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './leaflet.min.js', './leaflet.min.css', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
@@ -14,10 +14,16 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
+  if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') { /* yazı tipi: önce telefondaki */
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      const copy = res.clone(); caches.open(SHELL).then(c => c.put(req, copy)); return res; })));
+    return;
+  }
   if (u.origin !== self.location.origin) return; /* başka sitelere giden istekler olduğu gibi geçer */
-  e.respondWith(
-    fetch(new Request(req, { cache: 'no-cache' }))
-      .then(res => { if (res.ok) caches.open(SHELL).then(c => c.put(req, res.clone())); return res; })
-      .catch(() => caches.match(req, { ignoreSearch: true }))
-  );
+  /* önce ağ; 3 sn içinde gelmezse (asansör, zayıf çekim) telefondaki kopya */
+  const net = fetch(new Request(req, { cache: 'no-cache' }))
+    .then(res => { if (res.ok) { const copy = res.clone(); caches.open(SHELL).then(c => c.put(req, copy)); } return res; });
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => !hit ? net :
+    Promise.race([net.catch(() => hit), new Promise(r => setTimeout(() => r(hit), 3000))])));
 });

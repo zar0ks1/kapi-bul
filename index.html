@@ -12,8 +12,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kapı Bul">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* VOICE: saha aracı, tek elle
    IDEA: belediyenin güncel numarataj haritası, cebe sığmış hali
@@ -143,13 +143,40 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
 .meI .mew{position:absolute;left:0;top:0}.meI .med{position:absolute;width:18px;height:18px;left:-9px;top:-9px;border-radius:50%;background:#2a7bff;border:3px solid #fff;box-shadow:0 0 0 6px rgba(42,123,255,.22),0 1px 4px rgba(0,0,0,.4)}
 .meI .mea{position:absolute;left:-14px;top:-30px;width:28px;height:30px;transform-origin:14px 30px;transition:transform .4s linear}
 .meI .mea:before{content:'';position:absolute;left:4px;top:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:18px solid #1a73e8;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
+.lb{position:absolute;left:10px;bottom:calc(40px + var(--sh,0px) + env(safe-area-inset-bottom));z-index:900;display:flex;gap:6px}
+.lb .stb{position:static}
+.tkb{min-height:44px;border-radius:22px;padding:0 14px;background:#f08a00;box-shadow:0 2px 8px #0004}
+.toki{color-scheme:light;position:fixed;inset:0;z-index:2100;background:#f4f6fa;color:#101828;display:flex;flex-direction:column}
+.toki[hidden]{display:none}
+.tkh{background:#1a4c9c;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:700}
+.tkh button{background:#ffffff26;min-height:36px;font-size:14px}
+.tks{flex:1;overflow-y:auto;padding-bottom:8px}
+.tkg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px;max-width:520px;margin:0 auto}
+.tkg button{position:relative;background:#fff;color:#101828;border:1.5px solid #8b96ad;min-height:48px;font-size:18px}
+.tkg button.on{background:#f08a00;border-color:#f08a00;color:#fff}
+.tkg button.cur{outline:3px solid #1a4c9c;outline-offset:1px}
+.tkg span{position:absolute;top:2px;right:7px;font-size:12px}
+.tkk{background:#fff;border:1px solid #d9dfea;border-radius:10px;padding:8px;margin:0 auto 8px;width:calc(100% - 20px);max-width:500px;font-weight:700}
+.tkr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:6px 0}
+.tkr input{border:1.5px solid #8b96ad;font-weight:400}
+.toki button.gh{background:#fff;color:#101828;border:1.5px solid #8b96ad}
+.tkadd{display:flex;width:calc(100% - 20px);max-width:500px;margin:0 auto}
+.tkf{padding:6px 10px calc(10px + env(safe-area-inset-bottom))}
+.tkf button{display:flex;width:100%;max-width:500px;margin:0 auto;min-height:50px;font-size:18px}
+.tkm{background:none;border:0}
+.tkm span{position:absolute;left:-21px;top:-21px;width:42px;height:42px;border-radius:50%;background:#f08a00;color:#fff;border:3px solid #fff;box-shadow:0 2px 6px #0006;display:grid;place-items:center;font:700 17px system-ui,sans-serif}
+.tkm i{position:absolute;left:7px;top:-27px;min-width:20px;height:20px;border-radius:10px;background:#d93025;color:#fff;border:2px solid #fff;display:grid;place-items:center;font:700 12px system-ui,sans-serif;font-style:normal}
+.tkl{max-height:30vh;overflow-y:auto;margin-top:6px}
+.tkl div{display:flex;gap:8px;align-items:center;margin-top:6px}
+.tkl div span{flex:1}
+.tkl button{background:#1f8a4c;min-height:36px;font-size:14px}
 </style>
 </head>
 <body>
 <div class="top">
   <div class="row">
     <button class="mbtn" id="mbtn" type="button">Mahalle seç ▾</button>
-    <input id="q" placeholder="Sokak ve no, ya da yer adı" autocomplete="off" enterkeyhint="search" disabled>
+    <input id="q" placeholder="Sokak ve no, ya da yer adı" autocomplete="off" enterkeyhint="search">
     <button class="ovb" id="ovb" type="button" aria-label="Genel görünüm: seçimleri temizle, mahalleleri göster" title="Genel görünüm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 3 5.5v15L9 18l6 2.5 6-2.5v-15L15 5.5 9 3z"/><path d="M9 3v15M15 5.5v15"/></svg></button>
   </div>
   <div class="packrow" id="packrow" hidden></div>
@@ -162,19 +189,23 @@ input{width:100%;font:inherit;font-size:17px;padding:9px 11px;border:0;border-ra
   <div class="auto" id="auto" hidden></div>
   <div class="tip" id="tip">Yakınlaştır, <b>güncel kapı numarasını</b> bul, üstüne dokun.</div>
   <button class="fab" id="loc" type="button" aria-label="Konumum">◎</button>
-  <button class="stb" id="stb" type="button" hidden>Duraklar</button>
+  <div class="lb"><button class="tkb" id="tkb" type="button">TOKİ Paket</button><button class="stb" id="stb" type="button" hidden>Duraklar</button></div>
 </div>
 <div class="pick" id="pick" hidden>
   <div class="ph"><input id="pq" placeholder="Mahalle ara…" autocomplete="off"><button type="button" class="ghost" id="pmode">Paket yap</button><button type="button" class="ghost" id="pclose">Kapat</button></div>
   <div class="plist" id="plist"></div>
   <div class="pfoot" id="pfoot" hidden><input id="pname" placeholder="Paket adı (ör. Sabah turu)" autocomplete="off"><button type="button" id="plock">Paketi aç</button></div>
-  <div style="padding:0 12px"><button type="button" class="ghost" id="ref2" style="min-height:36px;font-size:13px">Seçili mahalleyi yenile</button></div>
+  <div style="padding:8px 12px 0"><button type="button" id="dl" style="width:100%" hidden></button><div id="dlinfo" class="hint" style="padding:4px 0"></div></div>
+  <div style="padding:0 12px calc(8px + env(safe-area-inset-bottom))"><button type="button" class="ghost" id="ref2" style="min-height:36px;font-size:13px">Seçili mahalleyi yenile</button></div>
 </div>
 <div class="sheet" id="sheet" hidden></div>
+<div class="toki" id="toki" hidden><div class="tkh"><span>TOKİ Paket</span><button type="button" id="tkclr">Hepsini temizle</button></div>
+<div class="tks"><div class="tkg" id="tkg"></div><div id="tkd"></div></div>
+<div class="tkf"><button type="button" id="tksave">Kaydet ve çık</button></div></div>
 <div class="stp" id="stp" hidden><div class="stph"><b>Duraklar</b><button type="button" class="ghost" id="stclose">Kapat</button></div><div class="stl" id="stl"></div>
 <div class="stpf"><a class="btn g" id="stgo" href="#">Google'da sırayla</a><a class="btn y" id="stya" href="#">Yandex'te sırayla</a><button type="button" class="ghost" id="stclr">Hepsini sil</button></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="leaflet.min.js"></script>
 <script>
 {
 const MAHS="ACIKLI|AĞCAGÜNEY|AHUBABA|AKÇALTI|AKÇATARLA|AKKUZULU|ALİ FUAT BAŞGİL|ALİBEYLİ|ALLI|ARIM KÖSELİ|AŞAĞI DİKENCİK|AŞAĞI DONURLU|AŞAĞI ESENLİ|AŞAĞI KAVACIK|AŞAĞI MUSALLA|AŞAĞI TURGUTLU|AŞIKLI|ATAKÖY|BAFRACALI|BAHÇELİEVLER|BAYRAMLI|BEYLERCE|BEYYENİCE|BEZİRGAN|BOYACILI|BÖLMEÇAYIR|CANLI|CUMHURİYET|ÇALTI|ÇAMLICA|ÇATAK|ÇAY|ÇAYVAR|ÇELİKLİ|ÇERÇİLER|ÇINARLIK|DALBAHÇE|DAMLATAŞ|DEMİRASLAN|DEMİRCİLİ|DEMİRLİ|DENİZLER|DEYİNCEK|DİKBIYIK|DURAKBAŞI|DURUSU|EĞERCİLİ|EĞRİDERE|EĞRİKUM|EPÇELİ|ESENÇAY|ESENTEPE|GAZİ|GÖKÇEÇAKMAK|GÖKÇELİ|GÜLDERE|GÜLÖREN|GÜLYAZI|GÜNEŞLİ|GÜZPINAR|HACILIÇAY|HASBAHÇE|HELVACALI|HÜRRİYET|IRMAKSIRTI|İSTİKLAL|KABACEVİZ|KARAAĞAÇ|KARABAHÇE|KARACALI|KARAKAYA|KARAKULAK|KARAMUSTAFALI|KAYDAN|KEMER|KESTANEPINAR|KIZILOT|KİRAZBUCAĞI|KİRAZLIKÇAY|KOCAKAVAK|KOLDERE|KONUKLUK|KÖKLÜK|KÖROĞLU|KUMKÖY|KUMTEPE|KURTAHMETLİ|KURTULUŞ|KUŞÇULU|KUŞHANE|KÜRTÜN|MAHMUTLU|MELİK|MUSÇALI|NAMAZLI|ORDU|ORDUBAŞI|ORTA|OTLUK|OVACIK|OYMALI|ÖMERLİ|PAŞAYAZI|PORSUK|SAHİL|SARAÇLI|SARICALI|SEFALI|SELİMİYE|SIĞIRTMAÇ|SOĞUCAK|SUĞLUCA|SUNGURLU|ŞENYURT|ŞEYHGÜVEN|ŞEYHHABİL|TAŞDEMİR|TATARLI|TİLKİLİ|TURGUTLU|ULUKÖY|ULUPINAR|UMUT|USTACALI|UZUNLU|ÜÇKÖPRÜ|VAKIFKÖPRÜ|YALI|YAMANLI|YAYCILAR|YENİ KARACALI|YENİ KIŞLA|YENİ KÖSELİ|YEŞİLDERE|YEŞİLIRMAK|YEŞİLOVA|YUKARI AĞCAGÜNEY|YUKARI DİKENCİK|YUKARI DONURLU|YUKARI ESENLİ|YUKARI KARABAHÇE|YUKARI KAVACIK|ZÜMRÜT".split('|');
@@ -237,6 +268,7 @@ const hl=L.tileLayer.wms(WMS,{zIndex:7,layers:'002_kentrehberi_kapi',styles:'',f
 const hlF=L.tileLayer.wms(WMS,{zIndex:8,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,maxZoom:17,minZoom:11,updateWhenZooming:false,keepBuffer:0,SLD_BODY:SLDH+SLDT});
 const hl2=L.tileLayer.wms(WMS,{zIndex:8,layers:'002_kentrehberi_kapi',styles:'',format:'image/png',transparent:true,version:'1.1.1',tileSize:512,minNativeZoom:19,maxNativeZoom:19,maxZoom:19,updateWhenZooming:false,keepBuffer:0,minZoom:18,SLD_BODY:SLDH+SLDT});
 function highlight(no,street){
+  offHl=no?{no:up(no),street:(street||'').replace(/\.$/,'')}:null;drawOff();
   if(!no){map.removeLayer(hl);map.removeLayer(hl2);map.removeLayer(hlF);return;}
   const P=n=>'<ogc:PropertyName>'+n+'</ogc:PropertyName>';
   const eq=(n,v)=>'<ogc:PropertyIsEqualTo>'+P(n)+'<ogc:Literal>'+xe(v)+'</ogc:Literal></ogc:PropertyIsEqualTo>';
@@ -316,7 +348,9 @@ async function streetLines(s){
   const b=s.n.replace(/\.$/,'');const q=x=>"'"+x.replace(/'/g,"''")+"'";
   const nameF=/^\d+$/.test(b)?`(yol_adi=${q(b)} OR yol_adi ILIKE ${q(b+'.%')} OR yol_adi ILIKE ${q(b+' %')})`:`yol_adi ILIKE ${q(s.n+' %')}`;
   const mid=data&&data.mids?data.mids[s.m]:null;const f=nameF+(mid!=null?' AND mahalle_id='+(+mid):'');
-  try{const r=await fetch(API2+'collection=public.ykr_yol&limit=50&filter='+encodeURIComponent(f));const j=await r.json();
+  try{const rec=mid!=null&&offByMid(mid);
+    const j=rec?{features:rec.roads.filter(o=>{const a=fold(o.n),n=fold(b);return a===n||a.startsWith(n+' ')}).map(o=>({geometry:{type:'LineString',coordinates:o.p.map(p=>[p[1],p[0]])},properties:{yol_turu:o.ty}}))}
+      :await (await fetch(API2+'collection=public.ykr_yol&limit=50&filter='+encodeURIComponent(f))).json();
     const c=L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(1);
     const fs=j.features.filter(x=>x.geometry);
     const lines=[];let ty='';
@@ -346,10 +380,10 @@ function drawPick(){
   let h='';
   const rg=regions();
   if(!f&&rg.length)h+='<div class="rg">'+rg.map((r,i)=>'<span class="rgi"><button type="button" class="rgb" data-r="'+i+'">★ '+esc(r.n)+' <small>('+r.l.length+')</small></button><button type="button" class="rgx" data-rx="'+i+'" aria-label="Sil">✕</button></span>').join('')+'</div>';
-  h+=MAHS.filter(m=>!f||fold(m).includes(f)).map(m=>{const on=multi?pickSel.has(m):sel.length===1&&sel[0]===m;return '<button type="button" data-m="'+esc(m)+'" class="'+(on?'on':'')+'">'+(multi?(pickSel.has(m)?'☑ ':'☐ '):'')+esc(m)+'</button>';}).join('');
+  h+=MAHS.filter(m=>!f||fold(m).includes(f)).map(m=>{const on=multi?pickSel.has(m):sel.length===1&&sel[0]===m;return '<button type="button" data-m="'+esc(m)+'" class="'+(on?'on':'')+'">'+(multi?(pickSel.has(m)?'☑ ':'☐ '):'')+(off.has(m)?'⬇ ':'')+esc(m)+'</button>';}).join('');
   $('plist').innerHTML=h;
   $('pfoot').hidden=!multi;$('pmode').textContent=multi?'Vazgeç':'Paket yap';
-  $('plock').textContent='Paketi aç ('+pickSel.size+')';$('plock').disabled=pickSel.size<2;
+  $('plock').textContent='Paketi aç ('+pickSel.size+')';$('plock').disabled=pickSel.size<2;drawDl();
 }
 $('mbtn').onclick=()=>{$('pick').hidden=false;$('pq').value='';multi=false;pickSel=new Set(pack||[]);drawPick();};
 $('pclose').onclick=()=>{$('pick').hidden=true;};
@@ -370,10 +404,11 @@ $('ref2').onclick=()=>{$('pick').hidden=true;sel.length&&activate(sel,true);};
 function setMah(m,force){return setSel([m],force);}
 async function loadMah(m,force){
   const c=!force&&store.get('kb-p4-'+m);if(c)return c;
-  const r=await fetch(OLD+encodeURIComponent("mahalle_adi='"+m.replace(/'/g,"''")+"'"));if(!r.ok)throw 0;
+  await offReady;const o=off.get(m);if(o&&(!force||offMode||!navigator.onLine))return o.d;
+  const r=await fetch(OLD+encodeURIComponent("mahalle_adi='"+m.replace(/'/g,"''")+"'"),{signal:AbortSignal.timeout(20000)});if(!r.ok)throw 0;
   const j=await r.json();
   const d={t:Date.now(),mid:j.features[0]?.properties.mahalle_id??null,k:j.features.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6),String(f.properties.kapi_no||'')])};
-  try{const pr=await fetch(API2+'collection=public.ykr_mahalle&limit=2&filter='+encodeURIComponent("adi='"+m.replace(/'/g,"''")+"'"));const pj=await pr.json();d.poly=pj.features[0]?mp(pj.features[0].geometry).map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)]))):null;}catch(e){d.poly=null;}
+  try{const pr=await fetch(API2+'collection=public.ykr_mahalle&limit=2&filter='+encodeURIComponent("adi='"+m.replace(/'/g,"''")+"'"),{signal:AbortSignal.timeout(8000)});const pj=await pr.json();d.poly=pj.features[0]?mp(pj.features[0].geometry).map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)]))):null;}catch(e){d.poly=null;}
   store.set('kb-p4-'+m,d);return d;
 }
 function setSel(list,force){
@@ -390,6 +425,7 @@ function drawPack(){
 const roadR=L.canvas({pane:'roads',padding:0.6});const roadG=L.layerGroup().addTo(map);const roadOn=new Map();
 const rw=()=>{const z=map.getZoom(),f=Math.pow(2,z-19);return [Math.max(2.5,10*f),Math.max(1.6,7*f)];};
 async function roadData(mid){
+  await offReady;const o=offByMid(mid);if(o)return o.roads.map(r=>r.p);
   const key='kb-yol-'+mid;try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<7*864e5)return c.l;}catch(e){}
   const r=await fetch(API2+'collection=public.ykr_yol&limit=3000&properties=yol_adi&filter='+encodeURIComponent('mahalle_id='+(+mid)));if(!r.ok)throw 0;const j=await r.json();
   const l=[];j.features.forEach(f=>{const g=f.geometry;if(!g)return;(g.type==='LineString'?[g.coordinates]:g.coordinates).forEach(cs=>l.push(cs.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)])));});
@@ -409,7 +445,7 @@ map.on('zoomend',()=>{const [w1,w2]=rw();roadOn.forEach(g=>{const ls=g.getLayers
 
 async function activate(list,force){
   sel=list.slice();mah=sel[0];cur=null;highlight('');kapiFor(sel);store.set('kb-sel',sel);store.set('kb-mah',mah);
-  $('mbtn').textContent=(sel.length>1?'Bölge ('+sel.length+')':tc(mah))+' ▾';$('q').disabled=true;$('q').value='';$('sug').innerHTML='';
+  $('mbtn').textContent=(sel.length>1?'Bölge ('+sel.length+')':tc(mah))+' ▾';$('q').value='';$('sug').innerHTML='';
   drawPack();
   try{
     const ds=await Promise.all(sel.map(m=>loadMah(m,force)));
@@ -426,7 +462,8 @@ function ready(fly){
   const by=new Map();for(const k of data.k){const key=k[4]+'|'+k[0];if(!by.has(key))by.set(key,{n:k[0],m:k[4],pts:[]});by.get(key).pts.push([k[1],k[2],k[3]]);}
   const many=sel.length>1;
   streets=[...by.values()].map(({n,m,pts})=>({n,m,disp:/^\d+\.?$/.test(n)?n.replace(/\.$/,'')+'. Sokak':tc(n),tag:many?tc(m):'',f:fold(n.replace(/\.$/,'')),w:fold(n).split(' '),pts}));
-  $('stat').textContent=streets.length+' sokak';$('ref').hidden=false;$('q').disabled=false;
+  $('stat').textContent=streets.length+' sokak';$('ref').hidden=false;
+  if($('q').value.trim())$('q').dispatchEvent(new Event('input'));
   if(fly&&data.k.length){map.fitBounds(L.latLngBounds(data.k.map(k=>[k[1],k[2]])),{maxZoom:17});}
   drawDoors();
 }
@@ -484,8 +521,9 @@ async function poiSearch(q0,near){
   /* apt / apa / apart / apartman aynı şey: sunucuya bunlarsız gönder */
   const APW=/^(APARTMANI|APARTMAN|APART|APA|APT|AP)\.?$/;const tk=q0.trim().split(/\s+/);const isAp=t=>{const f=fold(t).replace(/\./g,'');return APW.test(f)||(f.length>=2&&'APARTMANI'.startsWith(f));};const kept=tk.filter(t=>!isAp(t));const aptQ=kept.length<tk.length;
   const q=kept.length?kept.join(' '):q0;
-  const get=async f=>{try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(PB+f+'&q='+encodeURIComponent(q),{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return []}};
-  const nearY=async()=>{if(!near||!near.pts||!near.pts.length)return [];try{const b=L.latLngBounds(near.pts.map(p=>[p[0],p[1]])).pad(0.15);const bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(x=>x.toFixed(6)).join(',');
+  const get=async f=>{if(offMode||!navigator.onLine)return [];try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(PB+f+'&q='+encodeURIComponent(q),{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return []}};
+  const offY=()=>[...off.values()].flatMap(r=>r.bina.filter(o=>o.n).map(o=>({properties:{adi:o.n},geometry:{type:'Point',coordinates:[(o.b[1]+o.b[3])/2,(o.b[0]+o.b[2])/2]}})));
+  const nearY=async()=>{if(offMode||!navigator.onLine)return offY();if(!near||!near.pts||!near.pts.length)return [];try{const b=L.latLngBounds(near.pts.map(p=>[p[0],p[1]])).pad(0.15);const bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(x=>x.toFixed(6)).join(',');
     const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(API2+'collection=public.ykr_yapi&limit=1000&bbox='+bb,{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return []}};
   const [p,y,yn]=await Promise.all([get('poi'),get('yapi'),nearY()]);
   if(my!==poiSeq)return;
@@ -509,6 +547,8 @@ async function poiSearch(q0,near){
   el.outerHTML=window._poi.map((x,i)=>'<button type="button" class="poi" data-p="'+i+'">● '+esc(tcp(x.n))+'</button>').join('')+gl;
 }
 let justChose=false;
+/* Android: klavye geri tuşuyla kapanınca kutu seçili kalıyor, tekrar dokununca klavye açılmıyordu */
+$('q').addEventListener('pointerdown',()=>{if(document.activeElement===$('q')&&window.visualViewport&&visualViewport.height>screen.height*0.7)$('q').blur();});
 $('q').addEventListener('focus',()=>{if(!justChose)setTimeout(()=>$('q').select(),0);});
 $('q').addEventListener('blur',()=>{setTimeout(()=>{window.scrollTo(0,0);map.invalidateSize();},120);});
 window.addEventListener('resize',()=>{window.scrollTo(0,0);});
@@ -579,7 +619,10 @@ async function choose(ll,snap){
   sheet(ll,snap,null,info);
   if(info.no&&cur&&info.street){const c0=cur,n0=info.no;autoStart(ll,[info.mah?tc(info.mah)+' Mah.':'',info.street,'No: '+info.no].filter(Boolean).join(', '),()=>learnSet(c0,n0,ll));}else autoStop();
   const d=0.0006,bb=[ll.lng-d,ll.lat-d,ll.lng+d,ll.lat+d].join(',');
-  const get=async c=>{try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(API2+'collection=public.'+c+'&limit=60&bbox='+bb,{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return []}};
+  const near=b=>hits(b,L.latLngBounds([ll.lat-d,ll.lng-d],[ll.lat+d,ll.lng+d]));
+  const local=c=>[...off.values()].flatMap(r=>c==='ykr_yol'?r.roads.filter(o=>near(o.b)).map(o=>({geometry:{type:'LineString',coordinates:o.p.map(p=>[p[1],p[0]])},properties:{yol_adi:o.n,yol_turu:o.ty}}))
+    :r.bina.filter(o=>near(o.b)).map(o=>({geometry:{type:'MultiPolygon',coordinates:o.p.map(pg=>pg.map(rg=>rg.map(p=>[p[1],p[0]])))},properties:{adi:o.n}})));
+  const get=async c=>{if(offMode||!navigator.onLine)return local(c);try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(API2+'collection=public.'+c+'&limit=60&bbox='+bb,{signal:ctl.signal});return (await r.json()).features||[];}catch(e){return local(c)}};
   const [yl,yp]=await Promise.all([info.street?Promise.resolve([]):get('ykr_yol'),get('ykr_yapi')]);
   if(my!==chooseSeq)return;
   if(!info.street){let best=null,bd=60;for(const f of yl){const g=f.geometry;if(!g)continue;const ls=g.type==='LineString'?[g.coordinates]:g.coordinates;for(const l of ls)for(let i=1;i<l.length;i++){const dd=segDist(pt,[l[i-1][1],l[i-1][0]],[l[i][1],l[i][0]]);if(dd<bd){bd=dd;best=f.properties;}}}
@@ -602,7 +645,7 @@ function yxUrl(lat,lon){
   return 'https://yandex.com.tr/maps/?'+q;
 }
 function navBtns(lat,lon,p){
-  const g='<a class="btn g" href="https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving&dir_action=navigate">Google</a>';
+  const g='<a class="btn g" href="'+navUrl('google',lat,lon)+'">Google</a>';
   const y='<a class="btn y" href="'+yxUrl(lat,lon)+'">Yandex</a>';
   const a='<a class="btn a" href="'+(isIOS?'maps://?':'https://maps.apple.com/?')+'daddr='+p+'&dirflg=d">Apple</a>';
   return isIOS?a+g+y:g+y+a; /* iPhone'da (CarPlay) ana buton Apple, Android'de Google */
@@ -613,22 +656,22 @@ function learnGet(s,no){const L2=store.get('kb-learn')||{};return L2[lkey(s,no)]
 function learnSet(s,no,ll){const L2=store.get('kb-learn')||{};L2[lkey(s,no)]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];store.set('kb-learn',L2);}
 /* ---- yeşil kapıya dokununca: tam adres + 3 sn sonra varsayılan navigasyon (Geç / İptal) ---- */
 const NAVN={apple:'Apple Haritalar',google:'Google Haritalar',yandex:'Yandex Haritalar'};
-const navPref=()=>{try{return localStorage.getItem('kb-nav')||''}catch(e){return ''}};
+const navPref=()=>{try{return localStorage.getItem('kb-nav2')||''}catch(e){return ''}};
 function navUrl(app,lat,lon){const p=lat+','+lon;
   if(app==='apple')return (isIOS?'maps://?':'https://maps.apple.com/?')+'daddr='+p+'&dirflg=d'; /* iPhone'da maps:// uygulamayı direkt açar, sekme açmaz */
   if(app==='yandex')return yxUrl(lat,lon);
+  if(isAnd)return 'google.navigation:q='+p+'&mode=d';
   return 'https://www.google.com/maps/dir/?api=1&destination='+p+'&travelmode=driving&dir_action=navigate';}
-let autoT=null;
+let autoT=null,navGo=null;
 $('q').addEventListener('focus',()=>autoStop());
-function autoStop(){clearInterval(autoT);autoT=null;$('auto').hidden=true;$('auto').innerHTML='';}
+function autoStop(){navGo=null;clearInterval(autoT);autoT=null;$('auto').hidden=true;$('auto').innerHTML='';}
 function autoPick(cb){const b=$('auto');
   b.innerHTML='<div class="aa">Varsayılan navigasyon uygulaması</div><div class="ab">Yeşil kapıya dokununca hangisi açılsın? Sonra ⋯ menüsünden değiştirebilirsin.</div><div class="ar">'
    +['apple','google','yandex'].map(k=>'<button type="button" class="ch" data-k="'+k+'">'+(k==='apple'?'Apple':k==='google'?'Google':'Yandex')+'</button>').join('')+'<button type="button" class="cn" data-k="off">Kapalı</button></div>';
-  b.hidden=false;b.onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;try{localStorage.setItem('kb-nav',k)}catch(x){}b.onclick=null;if(cb)cb(k);else autoStop();};}
+  b.hidden=false;b.onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;try{localStorage.setItem('kb-nav2',k)}catch(x){}b.onclick=null;if(cb)cb(k);else autoStop();};}
 function autoStart(ll,adr,onGo){
-  autoStop();const app=navPref();
-  if(!app){autoPick(k=>{if(k==='off')autoStop();else autoStart(ll,adr,onGo);});return;}
-  if(app==='off')return;
+  autoStop();navGo=onGo||null;const app=navPref();
+  if(!app||app==='off')return; /* otomatik açılış sadece ⋯ menüsünden açılırsa */
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),url=navUrl(app,lat,lon);let n=3;const b=$('auto');
   const draw=()=>{b.innerHTML='<div class="aa">✓ '+esc(adr)+'</div><div class="ab">'+NAVN[app]+' '+n+' sn sonra açılıyor<button type="button" class="chg" id="achg">değiştir</button></div><div class="ar"><a class="go" id="ago" href="'+url+'">Geç</a><button type="button" class="cn" id="acn">İptal</button></div>';
     $('acn').onclick=autoStop;$('ago').onclick=()=>{if(onGo)onGo();setTimeout(autoStop,300);};$('achg').onclick=()=>{clearInterval(autoT);autoPick(k=>{if(k==='off')autoStop();else autoStart(ll,adr,onGo);});};};
@@ -638,13 +681,14 @@ function autoStart(ll,adr,onGo){
 function sheet(ll,snap,title,info){
   const lat=ll.lat.toFixed(6),lon=ll.lng.toFixed(6),p=lat+','+lon;
   info=info||{mah,street:streetLabel(),bina:'',no:lastNo};
+  if(title)navGo=null;
   const st=info.street;const mh=info.mah?tc(info.mah)+' Mah.':'';
   const head=title?'<span class="adr">'+esc(title)+'</span>':'<span class="adr">'+esc(mh)+(st?' '+esc(st):(info.pending?' <span class="hint">yol bulunuyor…</span>':''))+(info.no?' No: '+esc(info.no):'')+'</span>'+(info.no?' <span class="hint">(paketteki no)</span>':'')
     +(info.bina?'<br><span class="hint">'+esc(info.bina)+'</span>':'');
   $('sheet').innerHTML='<div class="sin"><div class="shead"><p>'+head+'</p>'+(title&&/^Durak /.test(title)?'':'<button type="button" class="addst" id="addst">+ Durak</button>')+(ghTok()&&!(title&&/^📍/.test(title))?'<button type="button" class="addst addyr" id="addyr">+ Numara</button>':'')+'<button type="button" class="x" id="sx" aria-label="Kapat">✕</button></div>'
   +'<div id="nearRow"></div>'
   +'<div class="nav">'+navBtns(lat,lon,p)+'<button type="button" class="more" id="mr" aria-label="Diğer">⋯</button></div>'
-  +'<div class="extra" id="ex" hidden><a class="btn ghost" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navigasyon</a><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex (tarayıcı)</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button><button type="button" class="ghost" id="npf">Otomatik açılış: '+(NAVN[navPref()]||(navPref()==='off'?'Kapalı':'seçilmedi'))+'</button></div></div>';
+  +'<div class="extra" id="ex" hidden><a class="btn ghost" href="yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lon+'">Yandex Navigasyon</a><a class="btn ghost" href="https://yandex.com.tr/maps/?rtext=~'+p+'&rtt=auto">Yandex (tarayıcı)</a><button type="button" class="ghost" id="cp">Adresi kopyala</button><button type="button" class="ghost" id="cpc">Koordinat</button><button type="button" class="ghost" id="npf">Otomatik açılış: '+(NAVN[navPref()]||(navPref()!=='__'?'Kapalı':'seçilmedi'))+'</button></div></div>';
   $('sheet').hidden=false;document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');
   const full=()=>title?title+' Çarşamba/Samsun':[mh,st,info.no?'No: '+info.no:'',info.bina?'('+info.bina+')':'','Çarşamba/Samsun'].filter(Boolean).join(' ');
   if($('addst'))$('addst').onclick=()=>{
@@ -825,6 +869,7 @@ $('stl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.d
   if(d.x!=null){stops.splice(+d.x,1);}
   saveStops();drawStops();drawStopList();};
 drawStops();
+$('sheet').addEventListener('click',e=>{if(e.target.closest('.nav a')&&navGo)navGo();});
 let locW=null,locPrev=null;
 function locPos(p){const ll=L.latLng(p.coords.latitude,p.coords.longitude);if(rt)return; /* rota açıkken rota takibi yapıyor */
   const sp=p.coords.speed,hd=p.coords.heading;if(sp!=null&&sp>1.5&&hd!=null&&!isNaN(hd)){setHead(hd);lastMoveHead=Date.now();}else if(locPrev&&locPrev.distanceTo(ll)>6){setHead(brg(locPrev,ll));lastMoveHead=Date.now();}
@@ -832,17 +877,150 @@ function locPos(p){const ll=L.latLng(p.coords.latitude,p.coords.longitude);if(rt
 $('loc').onclick=()=>{startCompass();if(!navigator.geolocation)return;
   navigator.geolocation.getCurrentPosition(p=>{locPos(p);map.setView([p.coords.latitude,p.coords.longitude],Math.max(map.getZoom(),18));},()=>{},{enableHighAccuracy:true,timeout:10000});
   if(locW==null)locW=navigator.geolocation.watchPosition(locPos,()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:20000});};
-/* çevrimdışı arşiv */
+/* ---- çevrimdışı: seçili mahalleler telefona iner (IndexedDB), internet gidince harita bu veriden çizilir ---- */
+const off=new Map(); /* mahalle -> {m,t,d,roads,bina} */
+let offMode=false;
+const idb=(mode,fn)=>new Promise((res,rej)=>{const o=indexedDB.open('kapibul',1);
+  o.onupgradeneeded=()=>o.result.createObjectStore('mah',{keyPath:'m'});o.onerror=()=>rej(o.error);
+  o.onsuccess=()=>{const db=o.result,tx=db.transaction('mah',mode),rq=fn(tx.objectStore('mah'));
+    tx.oncomplete=()=>{db.close();res(rq&&rq.result);};tx.onerror=tx.onabort=()=>{db.close();rej(tx.error);};};});
+const offReady=idb('readonly',s=>s.getAll()).then(l=>(l||[]).forEach(r=>off.set(r.m,r))).catch(()=>{});
+const getJ=async u=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
+  try{const r=await fetch(u,{signal:ctl.signal});if(!r.ok)throw new Error('sunucu '+r.status);const j=await r.json();if(!Array.isArray(j.features))throw new Error('veri gelmedi');return j.features;}finally{clearTimeout(t);}};
+const rnd=c=>[+c[1].toFixed(6),+c[0].toFixed(6)];
+const boxOf=pts=>{let a=90,b=180,c=-90,d=-180;for(const p of pts){if(p[0]<a)a=p[0];if(p[0]>c)c=p[0];if(p[1]<b)b=p[1];if(p[1]>d)d=p[1];}return [a,b,c,d];};
+/* binalar: alan büyükse dörde bölerek iste, hiçbiri sınırda kesilmesin */
+async function getBina(box,seen,out,depth){
+  const [a,b,c,d]=box;const f=await getJ(API2+'collection=public.ykr_yapi&limit=1000&bbox='+[b,a,d,c].map(x=>x.toFixed(6)).join(','));
+  if(f.length>=1000&&depth<6){const y=(a+c)/2,x=(b+d)/2;for(const q of [[a,b,y,x],[a,x,y,d],[y,b,c,x],[y,x,c,d]])await getBina(q,seen,out,depth+1);return;}
+  for(const ft of f){const g=ft.geometry;if(!g||(g.type!=='Polygon'&&g.type!=='MultiPolygon'))continue;const p=mp(g).map(pg=>pg.map(rg=>rg.map(rnd)));
+    const k=p[0][0][0].join()+':'+p[0][0].length;if(seen.has(k))continue;seen.add(k);out.push({n:ft.properties.adi||'',p,b:boxOf(p.flat(2))});}
+}
+async function download(m,say){
+  say('kapı numaraları');
+  const f=await getJ(OLD+encodeURIComponent("mahalle_adi='"+m.replace(/'/g,"''")+"'"));
+  if(!f.length)throw new Error('numara bulunamadı');
+  const d={t:Date.now(),mid:f[0].properties.mahalle_id??null,poly:null,
+    k:f.map(x=>[x.properties.yol_adi||'',+x.geometry.coordinates[1].toFixed(6),+x.geometry.coordinates[0].toFixed(6),String(x.properties.kapi_no||'')])};
+  const e=f.map(x=>String(x.properties.eski_kapi_no||''));
+  say('mahalle sınırı');
+  const pf=await getJ(API2+'collection=public.ykr_mahalle&limit=2&filter='+encodeURIComponent("adi='"+m.replace(/'/g,"''")+"'"));
+  if(pf[0])d.poly=mp(pf[0].geometry).map(pg=>pg.map(rg=>rg.map(rnd)));
+  say('yollar');
+  const rf=d.mid==null?[]:await getJ(API2+'collection=public.ykr_yol&limit=3000&filter='+encodeURIComponent('mahalle_id='+(+d.mid)));
+  const roads=[];for(const x of rf){const g=x.geometry;if(!g)continue;for(const l of (g.type==='LineString'?[g.coordinates]:g.coordinates)){const p=l.map(rnd);roads.push({n:x.properties.yol_adi||'',ty:x.properties.yol_turu||'',p,b:boxOf(p)});}}
+  say('binalar');
+  const bina=[];await getBina(boxOf(d.k.map(k=>[k[1],k[2]]).concat(d.poly?d.poly.flat(2):[])),new Set(),bina,0);
+  const all=await loadAllMah();if(!all)throw new Error('mahalle listesi alınamadı');
+  const rec={m,t:Date.now(),d,e,roads,bina};
+  await idb('readwrite',s=>s.put(rec));
+  off.set(m,rec);store.set('kb-p4-'+m,d);try{localStorage.removeItem('kb-yol-'+d.mid);}catch(x){}
+}
+const offByMid=mid=>[...off.values()].find(r=>String(r.d.mid)===String(mid));
+/* indir düğmesi (mahalle seçme ekranında) */
+const dlList=()=>(pack&&pack.length?pack:sel).slice();
+let dlBusy=false;
+function drawDl(){
+  if(dlBusy)return;const l=dlList(),b=$('dl'),info=$('dlinfo');
+  if(!l.length){b.hidden=true;info.textContent='';return;}
+  const have=l.filter(m=>off.has(m));b.hidden=false;
+  b.textContent=(have.length===l.length?'⟳ İndirileni güncelle':'⬇ Telefona indir')+' ('+(l.length>1?l.length+' mahalle':tc(l[0]))+')';
+  info.textContent=off.size?'İndirilenler: '+[...off.values()].map(r=>tc(r.m)+' ('+new Date(r.t).toLocaleDateString('tr-TR')+')').join(', '):'Henüz indirilen mahalle yok.';
+}
+$('dl').onclick=async()=>{
+  const l=dlList(),b=$('dl'),info=$('dlinfo');dlBusy=true;b.disabled=true;let i=0;
+  try{for(const m of l){i++;await download(m,s=>{b.textContent='İndiriliyor '+i+'/'+l.length+': '+s+'…';});}
+    dlBusy=false;drawPick();showTip('✓ İndirildi. Artık internetsiz de açılır.',6000);
+  }catch(err){dlBusy=false;drawDl();info.textContent=tc(l[i-1])+' indirilemedi: '+(err&&err.name==='AbortError'?'sunucu cevap vermedi':(err&&err.message)||err)+'. Tekrar dene.';}
+  b.disabled=false;
+};
+/* çevrimdışı çizim */
+map.createPane('offv');map.getPane('offv').style.zIndex=300;map.getPane('offv').style.pointerEvents='none';
+const offC=document.createElement('canvas');offC.style.position='absolute';offC.style.display='none';map.getPane('offv').appendChild(offC);
+let offHl=null; /* {no,street} */
+const hits=(b,v)=>!(b[2]<v.getSouth()||b[0]>v.getNorth()||b[3]<v.getWest()||b[1]>v.getEast());
+const sameSt=(a,b)=>!b||fold(a).replace(/[\s.]/g,'').includes(fold(b).replace(/[\s.]/g,''));
+function drawOff(){
+  if(!offMode){offC.style.display='none';return;}
+  const sz=map.getSize(),P=0.3,W=sz.x*(1+2*P),H=sz.y*(1+2*P),ox=-sz.x*P,oy=-sz.y*P,dpr=Math.min(2,window.devicePixelRatio||1),z=map.getZoom();
+  L.DomUtil.setPosition(offC,map.containerPointToLayerPoint([ox,oy]));
+  offC.width=W*dpr;offC.height=H*dpr;offC.style.width=W+'px';offC.style.height=H+'px';offC.style.display='';
+  const x=offC.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.lineJoin='round';x.lineCap='round';x.textAlign='center';x.textBaseline='middle';
+  const pt=p=>{const q=map.latLngToContainerPoint(p);return [q.x-ox,q.y-oy];};
+  const line=l=>l.forEach((p,i)=>{const q=pt(p);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);});
+  const text=(s,X,Y,size,color)=>{x.font='bold '+size+'px system-ui,sans-serif';x.lineWidth=4;x.strokeStyle='#fff';x.strokeText(s,X,Y);x.fillStyle=color;x.fillText(s,X,Y);};
+  const v=map.getBounds().pad(P),recs=[...off.values()];
+  if(z<=17&&allMah){x.strokeStyle='#f08a00';x.lineWidth=2;for(const m of allMah)for(const pg of m.p){x.beginPath();line(pg[0]);x.closePath();x.stroke();}}
+  if(z>=13){const rz=rw();for(const [w,c] of [[rz[0],'#b4bdcb'],[rz[1],'#fff']]){x.lineWidth=w;x.strokeStyle=c;x.beginPath();for(const r of recs)for(const o of r.roads)if(hits(o.b,v))line(o.p);x.stroke();}}
+  if(z>=17){x.fillStyle='#fbeef3';x.strokeStyle='#d0588c';x.lineWidth=1.3;for(const r of recs)for(const o of r.bina){if(!hits(o.b,v))continue;x.beginPath();for(const pg of o.p)for(const rg of pg){line(rg);x.closePath();}x.fill('evenodd');x.stroke();}}
+  if(z>=16){const used=[];for(const r of recs)for(const o of r.roads){if(!o.n||!hits(o.b,v)||o.p.length<2)continue;let best=0,bi=1;for(let i=1;i<o.p.length;i++){const a=pt(o.p[i-1]),b=pt(o.p[i]),d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>best){best=d;bi=i;}}
+    if(best<60)continue;const a=pt(o.p[bi-1]),b=pt(o.p[bi]),X=(a[0]+b[0])/2,Y=(a[1]+b[1])/2;if(used.some(u=>u[2]===o.n&&Math.hypot(u[0]-X,u[1]-Y)<250))continue;used.push([X,Y,o.n]);
+    let g=Math.atan2(b[1]-a[1],b[0]-a[0]);if(g>Math.PI/2)g-=Math.PI;if(g<-Math.PI/2)g+=Math.PI;x.save();x.translate(X,Y);x.rotate(g);text(tc(o.n),0,0,14,'#0b3d91');x.restore();}}
+  if(z>=18){for(const r of recs)for(const o of r.bina){if(!o.n||!hits(o.b,v)||!BLD.test(up(o.n)))continue;const q=pt([(o.b[0]+o.b[2])/2,(o.b[1]+o.b[3])/2]);text(tcp(o.n),q[0],q[1]-14,13,'#0f5132');}
+    for(const r of recs){const red=!sel.length||sel.includes(r.m);for(const k of r.d.k){if(!v.contains([k[1],k[2]]))continue;const q=pt([k[1],k[2]]);x.fillStyle=red?'#1a4c9c':'#8a94a6';x.beginPath();x.arc(q[0],q[1],4,0,7);x.fill();text(k[3],q[0],q[1]+13,red?15:12,red?'#b00020':'#6b7487');}}}
+  /* aranan numara: yeşil = güncel no, mor = eski no */
+  if(offHl&&z>=11)for(const r of recs)r.d.k.forEach((k,i)=>{const g=up(k[3])===offHl.no,p=up(r.e[i])===offHl.no;if((!g&&!p)||!sameSt(k[0],offHl.street)||!v.contains([k[1],k[2]]))return;
+    const q=pt([k[1],k[2]]),R=z>=18?20:12;x.fillStyle=g?'#1f8a4c':'#7b2cbf';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(q[0],q[1],R,0,7);x.fill();x.stroke();
+    if(z>=18){x.font='bold 17px system-ui,sans-serif';x.fillStyle='#fff';x.fillText(k[3],q[0],q[1]);}});
+}
+map.on('moveend zoomend resize',drawOff);map.on('zoomstart',()=>{offC.style.display='none';});
+/* internet var mı: telefon "bağlı" dese de asansörde istek gitmez, o yüzden gerçek isteklere de bak */
+let probeT=null,probing=false;
+const ping=async()=>{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),4000);
+  try{return (await fetch(API2+'collection=public.ykr_mahalle&limit=1&_='+Date.now(),{signal:ctl.signal,cache:'no-store'})).ok;}catch(e){return false;}finally{clearTimeout(t);}};
+function setOff(on){
+  if(on&&!off.size)on=false;if(on===offMode)return;offMode=on;
+  map.getPane('tilePane').style.display=on?'none':'';map.getPane('base').style.display=on?'none':'';
+  clearInterval(probeT);
+  if(on){probeT=setInterval(async()=>{if(navigator.onLine&&await ping())setOff(false);},10000);showTip('İnternet yok: <b>indirilen harita</b> gösteriliyor.',5000);}
+  else{map.eachLayer(l=>{if(l.wmsParams&&l.redraw)l.redraw();});showTip('İnternet geldi: güncel haritaya dönüldü.');}
+  drawOff();
+}
+async function check(){if(probing||offMode||!off.size)return;probing=true;if(!navigator.onLine||!await ping())setOff(true);probing=false;}
+map.eachLayer(l=>{if(l.wmsParams)l.on('tileerror',check);});
+map.on('layeradd',e=>{const l=e.layer;if(l.wmsParams&&!l._chk){l._chk=1;l.on('tileerror',check);}});
+let slowT=null;map.on('movestart',()=>{clearTimeout(slowT);slowT=setTimeout(()=>{let busy=false;map.eachLayer(l=>{if(l.wmsParams&&l._loading)busy=true;});if(busy)check();},2500);});
+window.addEventListener('offline',()=>setOff(true));
+window.addEventListener('online',async()=>{if(offMode&&await ping())setOff(false);});
+offReady.then(()=>{drawDl();check();});
+/* ---- TOKİ Paket: bloklardaki paketler; yalnız bu telefonda saklanır (depoya gitmez) ---- */
+let tkv=store.get('kb-toki')||{},tkDraft={},tkCur=null;
+const TKH=['İsim','Soyisim','Kat','Daire'];
+const tkCopy=o=>JSON.parse(JSON.stringify(o));
+const tkTxt=x=>[[x[0],x[1]].filter(Boolean).join(' '),x[2]&&'Kat '+x[2],x[3]&&'Daire '+x[3]].filter(Boolean).join(' · ')||'Paket (bilgi yazılmadı)';
+const tkPos=n=>{const b=BLOKS.find(x=>x.n==='TOKİ '+n+'. Blok');return b&&b.c;};
+function tkGrid(){const g=$('tkg');g.innerHTML='';for(let i=1;i<=24;i++){const k=tkDraft[i]?tkDraft[i].length:0,b=document.createElement('button');b.type='button';b.className=(k?'on ':'')+(i===tkCur?'cur':'');b.innerHTML=i+(k?'<span>'+k+'</span>':'');
+  b.onclick=()=>{if(!tkDraft[i]){tkDraft[i]=[['','','','']];tkCur=i;}else if(tkCur===i){if(tkDraft[i].some(x=>x.some(Boolean))&&!confirm(i+'. bloktaki paket bilgileri silinsin mi?'))return;delete tkDraft[i];}else tkCur=i;tkGrid();tkDet();};g.appendChild(b);}}
+function tkDet(){const d=$('tkd');d.innerHTML='';const l=tkDraft[tkCur];if(!l)return;
+  l.forEach((x,j)=>{const k=document.createElement('div');k.className='tkk';k.textContent=tkCur+'. Blok · '+(j+1)+'. paket';const r=document.createElement('div');r.className='tkr';
+    TKH.forEach((h,n)=>{const e=document.createElement('input');e.placeholder=h;e.setAttribute('aria-label',h);e.autocomplete='off';e.value=x[n];e.oninput=()=>x[n]=e.value;r.appendChild(e);});k.appendChild(r);
+    const q=document.createElement('button');q.type='button';q.className='gh';q.textContent='Paketi sil';q.onclick=()=>{l.splice(j,1);if(!l.length)delete tkDraft[tkCur];tkGrid();tkDet();};k.appendChild(q);d.appendChild(k);});
+  const a=document.createElement('button');a.type='button';a.className='gh tkadd';a.textContent='+ Bu bloğa paket ekle';a.onclick=()=>{l.push(['','','','']);tkGrid();tkDet();};d.appendChild(a);}
+map.createPane('toki');map.getPane('toki').style.zIndex=645;const tkL=L.layerGroup().addTo(map);
+function tkDraw(){tkL.clearLayers();let tot=0;for(const n in tkv){const c=tkPos(n),k=tkv[n].length;tot+=k;if(!c)continue;
+    const m=L.marker(c,{pane:'toki',keyboard:false,icon:L.divIcon({className:'tkm',html:'<span>'+n+'<i>'+k+'</i></span>',iconSize:[0,0]})});m.on('click',()=>tkOpen(+n));tkL.addLayer(m);}
+  $('tkb').textContent='TOKİ Paket'+(tot?' ('+tot+')':'');}
+function tkOpen(n){const c=tkPos(n),ll=L.latLng(c[0],c[1]);autoStop();pin.setLatLng(ll).addTo(map);sheet(ll,true,'TOKİ '+n+'. Blok');
+  const box=document.createElement('div');box.className='tkl';
+  (tkv[n]||[]).forEach((x,j)=>{const r=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');t.textContent=tkTxt(x);b.type='button';b.textContent='Teslim edildi';
+    b.onclick=()=>{tkv[n].splice(j,1);if(!tkv[n].length)delete tkv[n];store.set('kb-toki',tkv);tkDraw();if(tkv[n])tkOpen(n);else{$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');showTip(n+'. blok tamamlandı.');}};
+    r.append(t,b);box.appendChild(r);});
+  $('nearRow').before(box);document.documentElement.style.setProperty('--sh',$('sheet').offsetHeight+'px');}
+$('tkb').onclick=()=>{tkDraft=tkCopy(tkv);tkCur=null;tkGrid();tkDet();$('toki').hidden=false;};
+$('tkclr').onclick=()=>{if(confirm('Tüm TOKİ paketleri temizlensin mi?')){tkDraft={};tkCur=null;tkGrid();tkDet();}};
+$('tksave').onclick=()=>{tkv=tkCopy(tkDraft);store.set('kb-toki',tkv);tkDraw();$('toki').hidden=true;
+  const pts=Object.keys(tkv).map(tkPos).filter(Boolean);if(pts.length){autoStop();$('sheet').hidden=true;map.removeLayer(pin);document.documentElement.style.setProperty('--sh','0px');map.fitBounds(L.latLngBounds(pts).pad(0.25),{maxZoom:18});}};
+tkDraw();
+/* uygulama kabuğu (service worker) */
 if('serviceWorker' in navigator){
   const hadCtl=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!reloaded){reloaded=true;location.reload();}});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{});});}).catch(()=>{});
 }
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
-window.addEventListener('offline',()=>showTip('İnternet yok: harita ve numaralar internet gelince yüklenir.',8000));
-window.addEventListener('online',()=>showTip('İnternet geldi: güncel veriye dönüldü.'));
+window.addEventListener('offline',()=>{if(!off.size)showTip('İnternet yok. Mahalleyi internetteyken "Telefona indir" ile indirirsen internetsiz de görünür.',8000);});
 showTip($('tip').innerHTML);
-if(!navigator.onLine)showTip('İnternet yok: harita ve numaralar internet gelince yüklenir.',8000);
+offReady.then(()=>{if(!navigator.onLine&&!off.size)showTip('İnternet yok ve indirilmiş mahalle yok.',8000);});
 if(mah&&MAHS.includes(mah)){drawPack();activate([mah]);}else{$('pick').hidden=false;drawPick();}
 }
 </script>
