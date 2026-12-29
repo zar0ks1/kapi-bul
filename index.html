@@ -472,9 +472,9 @@ const KV=2; /* numara verisinin sürümü */
 /* GeoServer bu cevaba CORS izni vermiyor; sunduğu JSONP kullanılır. Gelen betik uygulamaya (ve kayıtlarına) erişemesin diye yalıtılmış çerçevede çalışır. */
 const getP=u=>new Promise((res,rej)=>{const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.hidden=true;let t=0;
   const done=(err,v)=>{clearTimeout(t);removeEventListener('message',on);f.remove();err?rej(new Error(err)):res(v);};
-  const on=ev=>{if(ev.source!==f.contentWindow)return;const j=ev.data;j&&Array.isArray(j.features)?done(null,j.features):done('veri gelmedi');};
+  const on=ev=>{if(ev.source!==f.contentWindow)return;const j=ev.data;j&&Array.isArray(j.features)?done(null,j.features):done(j===2?'sunucu betiği yüklenemedi':j===1?'veri gelmedi (boş cevap)':'veri gelmedi: '+JSON.stringify(j).slice(0,120));};
   t=setTimeout(()=>done('sunucu cevap vermedi'),45000);addEventListener('message',on);
-  f.srcdoc='<script>function kbcb(j){parent.postMessage(j,"*")}<\/script><script src="'+u.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" onload="parent.postMessage(0,\'*\')" onerror="parent.postMessage(0,\'*\')"><\/script>';
+  f.srcdoc='<script>function kbcb(j){parent.postMessage(j,"*")}var parseResponse=kbcb<\/script><script src="'+u.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" onload="parent.postMessage(1,\'*\')" onerror="parent.postMessage(2,\'*\')"><\/script>';
   document.body.appendChild(f);});
 const kapiNow=m=>getP(WMS+'?'+new URLSearchParams({service:'WMS',version:'1.1.1',request:'GetFeatureInfo',layers:'002_kentrehberi_kapi',query_layers:'002_kentrehberi_kapi',styles:'',srs:'EPSG:4326',
   bbox:'36.4,40.9,37.1,41.5',width:30,height:20,x:15,y:10,buffer:40,feature_count:100000,info_format:'text/javascript',format_options:'callback:kbcb',propertyName:'mahalle_id,yol_adi,kapi_no,eski_kapi_no,poly',
