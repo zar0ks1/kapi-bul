@@ -1082,12 +1082,20 @@ function chains(recs){
   if(recs.length===chainK.length&&recs.every((r,i)=>r.roads===chainK[i]))return chainC;
   const by=new Map();for(const r of recs)for(const o of r.roads){if(!o.n||o.p.length<2)continue;if(!by.has(o.n))by.set(o.n,[]);by.get(o.n).push(o.p);}
   const K=p=>p[0].toFixed(5)+','+p[1].toFixed(5),out=[];
+  const TURN=0.6,head=(a,b)=>Math.atan2(b[0]-a[0],(b[1]-a[1])*0.75),turn=(a,b)=>{const d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d;};
+  const add=(n,c)=>{if(c.length<2)return;const la=c.map(p=>p[0]),lo=c.map(p=>p[1]);let len=0;for(let i=1;i<c.length;i++)len+=Math.hypot(c[i][0]-c[i-1][0],(c[i][1]-c[i-1][1])*0.75);
+    out.push({n,p:c,len,b:[Math.min(...la),Math.min(...lo),Math.max(...la),Math.max(...lo)]});};
   for(const [n,segs] of by){const ends=new Map();segs.forEach((s,i)=>{for(const e of [s[0],s[s.length-1]]){const k=K(e);if(!ends.has(k))ends.set(k,[]);ends.get(k).push(i);}});
     const used=new Set();
     segs.forEach((s,i)=>{if(used.has(i))return;used.add(i);let c=s.slice();
-      for(let side=0;side<2;side++){for(;;){const k=K(c[c.length-1]),j=(ends.get(k)||[]).find(j=>!used.has(j));if(j==null)break;used.add(j);const t=segs[j];c=c.concat((K(t[0])===k?t:t.slice().reverse()).slice(1));}c.reverse();}
-      const la=c.map(p=>p[0]),lo=c.map(p=>p[1]);let len=0;for(let i=1;i<c.length;i++)len+=Math.hypot(c[i][0]-c[i-1][0],(c[i][1]-c[i-1][1])*0.75);
-      out.push({n,p:c,len,b:[Math.min(...la),Math.min(...lo),Math.max(...la),Math.max(...lo)]});});}
+      for(let side=0;side<2;side++){for(;;){const k=K(c[c.length-1]),h=head(c[c.length-2],c[c.length-1]);let j=null,nx=null,bt=TURN;
+        for(const q of ends.get(k)||[]){if(used.has(q))continue;const t=segs[q],o=K(t[0])===k?t:t.slice().reverse(),d=turn(h,head(o[0],o[1]));if(d<=bt){bt=d;j=q;nx=o;}}
+        if(j==null)break;used.add(j);c=c.concat(nx.slice(1));}c.reverse();}
+      /* keskin dönüşte böl: yazı her zaman altındaki düz parçanın yönünde olsun */
+      const d=c.filter((p,i)=>!i||i===c.length-1||Math.hypot(p[0]-c[i-1][0],p[1]-c[i-1][1])>2e-5);
+      let part=[d[0]],h0=null;
+      for(let i=1;i<d.length;i++){const h=head(d[i-1],d[i]);if(h0!==null&&turn(h0,h)>TURN){add(n,part);part=[d[i-1]];h0=null;}if(h0===null)h0=h;part.push(d[i]);}
+      add(n,part);});}
   chainK=recs.map(r=>r.roads);return chainC=out.sort((a,b)=>b.len-a.len);
 }
 function roadNames(x,recs,pt,text,v,z){
@@ -1096,11 +1104,11 @@ function roadNames(x,recs,pt,text,v,z){
   x.font='bold '+size+'px system-ui,sans-serif';
   const short=s=>z>=18?s:s.replace(/ Soka[kğ]ı?$/,' Sk.').replace(/ Caddesi$/,' Cd.').replace(/ Bulvarı$/,' Blv.');
   const L=[];
-  for(const c of chains(recs)){if(!hits(c.b,v))continue;
+  for(const c of chains(recs)){
     const P=c.p.map(pt),D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
-    const len=D[D.length-1],s=short(tc(c.n)),w=x.measureText(s).width;if(len<Math.min(22,w*0.5))continue;L.push({P,D,len,s,w,n:0});}
+    const len=D[D.length-1],s=short(tc(c.n)),w=x.measureText(s).width;if(len<Math.min(22,w*0.5))continue;L.push({P,D,len,s,w});}
   const put=(c,m)=>{const {P,D,s,w}=c,at=d=>{let i=1;while(i<P.length-1&&D[i]<d)i++;const l=D[i]-D[i-1],t=l?(d-D[i-1])/l:0;return [P[i-1][0]+(P[i][0]-P[i-1][0])*t,P[i-1][1]+(P[i][1]-P[i-1][1])*t];};
-    const M=at(m),a=at(m-w/2),b=at(m+w/2);let g=Math.atan2(b[1]-a[1],b[0]-a[0]);if(g>Math.PI/2)g-=Math.PI;if(g<-Math.PI/2)g+=Math.PI;
+    const M=at(m),a=at(m-w/2),b=at(m+w/2);let g=Math.atan2(b[1]-a[1],b[0]-a[0]);if(g>1.15)g-=Math.PI;if(g<-1.99)g+=Math.PI;
     if((done.get(s)||[]).some(d=>Math.hypot(d[0]-M[0],d[1]-M[1])<200))return true;
     const pts=[],steps=Math.max(1,Math.ceil(w/(size*0.6)));for(let k=0;k<=steps;k++){const q=-w/2+w*k/steps;pts.push([M[0]+Math.cos(g)*q+g0.x,M[1]+Math.sin(g)*q+g0.y]);}
     for(const p of pts){const i=Math.floor(p[0]/gap),j=Math.floor(p[1]/gap);for(let u=-1;u<2;u++)for(let t=-1;t<2;t++)if((grid.get((i+u)+','+(j+t))||[]).some(o=>Math.hypot(o[0]-p[0],o[1]-p[1])<gap))return false;}
