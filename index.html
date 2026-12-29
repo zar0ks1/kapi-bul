@@ -1146,9 +1146,29 @@ let fingers=0,drawT=null;
 for(const ev of ['touchstart','touchend','touchcancel'])map.getContainer().addEventListener(ev,e=>{fingers=e.touches.length;},{passive:true,capture:true});
 function later(){clearTimeout(drawT);if(!fingers)refreshOff();else drawT=setTimeout(later,100);}
 map.on('moveend zoomend resize',later);
-function firstRun(){
-  if(off.size)return;multi=true;pickSel=new Set(pack||sel);$('pick').hidden=false;$('pq').value='';drawPick();
+/* APK: varsayılan paket */
+const APK=!!window.KBApp;
+const DEFPACK=['ALİ FUAT BAŞGİL','GAZİ','HASBAHÇE','KİRAZLIKÇAY','SARICALI','SUNGURLU','UMUT','ÜÇKÖPRÜ'];
+async function firstRun(){
+  if(off.size&&!(APK&&!store.get('kb-def')))return;
+  if(APK){
+    /* paketin içinde veri varsa onu yükle, yoksa varsayılan paketi kendiliğinden indir */
+    try{const r=await fetch('seed.json');if(r.ok){const s=await r.json();
+      for(const rec of s.recs){await idb('readwrite',st=>st.put(rec));off.set(rec.m,rec);store.set('kb-p5-'+rec.m,rec.d);}
+      if(s.allmah)localStorage.setItem('kb-allmah',s.allmah);store.set('kb-hasoff',1);}}catch(e){}
+    const miss=DEFPACK.filter(m=>!off.has(m));
+    if(!miss.length){store.set('kb-def',1);store.set('kb-regions',[{n:'Mahallelerim',l:DEFPACK}]);$('pick').hidden=true;await setSel(DEFPACK);refreshOff();drawDl();return;}
+    multi=true;pickSel=new Set(DEFPACK);$('pick').hidden=false;$('pq').value='';$('pname').value='Mahallelerim';drawPick();
+    if(navigator.onLine){await $('dl').onclick();if(DEFPACK.every(m=>off.has(m)))store.set('kb-def',1);}
+    else $('dlinfo').textContent='Mahallelerin ilk seferde internetten iner. İnterneti açıp "Telefona indir" tuşuna bas.';
+    return;
+  }
+  multi=true;pickSel=new Set(pack||sel);$('pick').hidden=false;$('pq').value='';drawPick();
 }
+/* APK geri tuşu: açık pencereyi kapat */
+window.kbBack=()=>{const y=document.querySelector('.ynt');if(y){y.remove();return true;}
+  for(const [id,btn] of [['toki',null],['stp',null],['perf','tabm'],['pick','pclose'],['sheet','sx']]){const e=$(id);if(e&&!e.hidden){const b=btn&&$(btn);if(b)b.click();if(!e.hidden)e.hidden=true;return true;}}
+  return false;};
 /* eski (yanlış numaralı) indirmeleri internet varken kendiliğinden yenile */
 let fixing=false;
 async function fixOld(){
@@ -1167,9 +1187,9 @@ offReady.then(()=>{offLoaded=true;drawDl();refreshOff();firstRun();Object.keys(l
 function settings(){
   const w=document.createElement('div');w.className='ynt';const l=dlList(),have=l.filter(m=>off.has(m));
   w.innerHTML='<div><b style="font-size:19px">Ayarlar</b><p id="ayi" style="margin:8px 0">'+(have.length?have.map(m=>esc(tc(m))+' ('+new Date(off.get(m).t).toLocaleDateString('tr-TR')+')').join(', '):'Seçili mahalle henüz indirilmedi.')+'</p>'
-    +'<button type="button" id="ayu" style="width:100%;margin-bottom:8px">⟳ Haritaları güncelle</button><button type="button" id="ayp" style="width:100%;margin-bottom:8px">Mahalle indir / paket yap</button><button type="button" class="ghost" id="aye" style="width:100%;margin-bottom:8px">Yedek al</button><button type="button" class="ghost" id="ayg" style="width:100%;margin-bottom:8px">Yedekten yükle</button><button type="button" class="ghost" id="ayk" style="width:100%">Kapat</button></div>';
+    +'<button type="button" id="ayu" style="width:100%;margin-bottom:8px">⟳ Haritaları güncelle</button><button type="button" id="ayp" style="width:100%;margin-bottom:8px">Mahalle indir / paket yap</button><button type="button" class="ghost" id="ayh" style="width:100%;margin-bottom:8px">Haritaları dosyaya kaydet</button><button type="button" class="ghost" id="aye" style="width:100%;margin-bottom:8px">Yedek al</button><button type="button" class="ghost" id="ayg" style="width:100%;margin-bottom:8px">Yedekten yükle</button><button type="button" class="ghost" id="ayk" style="width:100%">Kapat</button></div>';
   document.body.appendChild(w);const q=id=>w.querySelector('#'+id);
-  q('ayk').onclick=()=>w.remove();q('aye').onclick=backup;q('ayg').onclick=restore;
+  q('ayk').onclick=()=>w.remove();q('aye').onclick=backup;q('ayh').onclick=saveMaps;q('ayg').onclick=restore;
   q('ayp').onclick=()=>{w.remove();multi=true;pickSel=new Set(pack||sel);$('pick').hidden=false;$('pq').value='';drawPick();};
   q('ayu').onclick=async()=>{if(!l.length)return;const b=q('ayu');b.disabled=q('ayk').disabled=q('ayp').disabled=true;let i=0;
     try{for(const m of l){i++;await download(m,t=>{q('ayi').textContent=tc(m)+' ('+i+'/'+l.length+'): '+t+'…';});}
@@ -1282,14 +1302,21 @@ $('tabp').onclick=()=>{$('stp').hidden=true;$('pick').hidden=true;$('toki').hidd
 for(const i of ['tabm','tkb','stb'])$(i).addEventListener('click',()=>{$('perf').hidden=true;tabOn('tabm');});
 /* yedek: telefondaki kayıtlar tek dosyaya */
 const BK=['kb-places','kb-work','kb-toki','kb-stops','kb-regions','kb-learn2'];
+function saveFile(name,text){
+  if(window.KBApp){KBApp.save(name,text);showTip('Dosya İndirilenler klasörüne kaydedildi.',5000);return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+/* indirilen haritaları dosyaya yaz (APK içine koymak için) */
+function saveMaps(){if(!off.size){showTip('Önce mahalle indir.',4000);return;}
+  saveFile('kurye-cebi-haritalar.json',JSON.stringify({allmah:localStorage.getItem('kb-allmah'),recs:[...off.values()]}));}
 function backup(){const d={};for(const k of BK){const v=store.get(k);if(v)d[k]=v;}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='kurye-cebi-yedek-'+iso(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
+  saveFile('kurye-cebi-yedek-'+iso(new Date())+'.json',JSON.stringify(d));}
 function restore(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
   i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!BK.some(k=>k in d))throw 0;if(!confirm('Yedekteki kayıtlar telefondakilerin yerine yazılsın mı?'))return;
       const okv=(k,v)=>k==='kb-places'||k==='kb-stops'||k==='kb-regions'?Array.isArray(v):v&&typeof v==='object';
       for(const k of BK)if(k in d&&okv(k,d[k]))store.set(k,d[k]);location.reload();}catch(e){showTip('Bu dosya Kurye Cebi yedeği değil.');}};i.click();}
 /* uygulama kabuğu (service worker) */
-if('serviceWorker' in navigator){
+if(!window.KBApp&&'serviceWorker' in navigator){
   const hadCtl=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!reloaded){reloaded=true;location.reload();}});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{});});}).catch(()=>{});

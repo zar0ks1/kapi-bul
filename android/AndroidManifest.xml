@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.kuryecebi.app">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
+  <application android:label="Kurye Cebi" android:icon="@mipmap/ic_launcher" android:allowBackup="true" android:hardwareAccelerated="true">
+    <activity android:name=".Main" android:exported="true" android:theme="@style/T"
+        android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize" android:windowSoftInputMode="adjustResize" android:launchMode="singleTask">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>
