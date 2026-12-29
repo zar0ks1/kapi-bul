@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kurye Cebi">
 <link rel="stylesheet" href="leaflet.min.css">
+<link rel="stylesheet" href="maplibre-gl.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* VOICE: saha aracı, tek elle
@@ -214,8 +215,10 @@ body.showcred .leaflet-control-attribution{display:block;margin:0 40px 36px 4px!
 button,.btn,.leaflet-marker-icon{user-select:none;-webkit-user-select:none}
 button:active,.btn:active{filter:brightness(.92)}
 .leaflet-container :focus:not(:focus-visible){outline:none}
-.leaflet-offv-pane .leaflet-tile{opacity:1!important}
-.leaflet-offv-pane canvas.leaflet-tile{visibility:inherit!important}
+#ml{position:absolute;inset:0;z-index:0}
+.leaflet-container.ml-on{background:transparent}
+.ml-on .leaflet-pane,.ml-on .leaflet-pane canvas,.ml-on .leaflet-pane svg,.ml-on .leaflet-pane path{pointer-events:none!important}
+.ml-on .leaflet-marker-icon.leaflet-interactive,.ml-on .leaflet-marker-icon.leaflet-interactive *{pointer-events:auto!important}
 [hidden]{display:none!important}
 #plock{display:none}
 .tabs{grid-template-columns:repeat(4,1fr)!important}
@@ -270,6 +273,7 @@ button:active,.btn:active{filter:brightness(.92)}
 <div class="stpf"><a class="btn g" id="stgo" href="#">Google'da sırayla</a><a class="btn y" id="stya" href="#">Yandex'te sırayla</a><button type="button" class="ghost" id="stclr">Hepsini sil</button></div></div>
 
 <script src="leaflet.min.js"></script>
+<script src="maplibre-gl.js"></script>
 <script>
 {
 const MAHS="ACIKLI|AĞCAGÜNEY|AHUBABA|AKÇALTI|AKÇATARLA|AKKUZULU|ALİ FUAT BAŞGİL|ALİBEYLİ|ALLI|ARIM KÖSELİ|AŞAĞI DİKENCİK|AŞAĞI DONURLU|AŞAĞI ESENLİ|AŞAĞI KAVACIK|AŞAĞI MUSALLA|AŞAĞI TURGUTLU|AŞIKLI|ATAKÖY|BAFRACALI|BAHÇELİEVLER|BAYRAMLI|BEYLERCE|BEYYENİCE|BEZİRGAN|BOYACILI|BÖLMEÇAYIR|CANLI|CUMHURİYET|ÇALTI|ÇAMLICA|ÇATAK|ÇAY|ÇAYVAR|ÇELİKLİ|ÇERÇİLER|ÇINARLIK|DALBAHÇE|DAMLATAŞ|DEMİRASLAN|DEMİRCİLİ|DEMİRLİ|DENİZLER|DEYİNCEK|DİKBIYIK|DURAKBAŞI|DURUSU|EĞERCİLİ|EĞRİDERE|EĞRİKUM|EPÇELİ|ESENÇAY|ESENTEPE|GAZİ|GÖKÇEÇAKMAK|GÖKÇELİ|GÜLDERE|GÜLÖREN|GÜLYAZI|GÜNEŞLİ|GÜZPINAR|HACILIÇAY|HASBAHÇE|HELVACALI|HÜRRİYET|IRMAKSIRTI|İSTİKLAL|KABACEVİZ|KARAAĞAÇ|KARABAHÇE|KARACALI|KARAKAYA|KARAKULAK|KARAMUSTAFALI|KAYDAN|KEMER|KESTANEPINAR|KIZILOT|KİRAZBUCAĞI|KİRAZLIKÇAY|KOCAKAVAK|KOLDERE|KONUKLUK|KÖKLÜK|KÖROĞLU|KUMKÖY|KUMTEPE|KURTAHMETLİ|KURTULUŞ|KUŞÇULU|KUŞHANE|KÜRTÜN|MAHMUTLU|MELİK|MUSÇALI|NAMAZLI|ORDU|ORDUBAŞI|ORTA|OTLUK|OVACIK|OYMALI|ÖMERLİ|PAŞAYAZI|PORSUK|SAHİL|SARAÇLI|SARICALI|SEFALI|SELİMİYE|SIĞIRTMAÇ|SOĞUCAK|SUĞLUCA|SUNGURLU|ŞENYURT|ŞEYHGÜVEN|ŞEYHHABİL|TAŞDEMİR|TATARLI|TİLKİLİ|TURGUTLU|ULUKÖY|ULUPINAR|UMUT|USTACALI|UZUNLU|ÜÇKÖPRÜ|VAKIFKÖPRÜ|YALI|YAMANLI|YAYCILAR|YENİ KARACALI|YENİ KIŞLA|YENİ KÖSELİ|YEŞİLDERE|YEŞİLIRMAK|YEŞİLOVA|YUKARI AĞCAGÜNEY|YUKARI DİKENCİK|YUKARI DONURLU|YUKARI ESENLİ|YUKARI KARABAHÇE|YUKARI KAVACIK|ZÜMRÜT".split('|');
@@ -670,6 +674,8 @@ function goNo(s,no,first){
 }
 /* dokun → en yakın kapı noktasına otur */
 map.on('click',async e=>{
+  if(local&&map.getZoom()>=18.5&&data){const q=map.latLngToContainerPoint(e.latlng);let best=null,bd=22;for(const k of cand()){const d=q.distanceTo(map.latLngToContainerPoint([k[1],k[2]]));if(d<bd){bd=d;best=k;}}if(best){choose(L.latLng(best[1],best[2]),true);return;}}
+  
   if(document.activeElement===$('q')){$('q').blur();return;} /* klavye açıkken haritaya dokunmak sadece klavyeyi kapatsın */
   if(map.getZoom()<=17&&!cutOn){const all=await loadAllMah();const pt=[e.latlng.lat,e.latlng.lng];const hit=all&&all.find(m=>inPoly(pt,m.p));
     if(hit&&MAHS.includes(hit.n)){setMah(hit.n);return;}}
@@ -1029,147 +1035,112 @@ $('dl').onclick=async()=>{
 };
 /* çevrimdışı çizim */
 map.createPane('offv');map.getPane('offv').style.zIndex=300;map.getPane('offv').style.pointerEvents='none';
-/* harita karo karo çizilir: her karo bir kez boyanır, kaydırırken yalnız hazır resimler hareket eder (takılmaz) */
+/* indirilen mahalle: harita MapLibre ile ekran kartında çizilir (akıcı, detaylar hemen).
+   Leaflet üstte saydam durur (işaretler, rota, paketler); görünümü MapLibre'yi izler. */
 let offHl=null; /* {no,street} */
-const PW=new WeakMap();let local=false,offLoaded=false; /* local: harita telefondaki veriden çiziliyor */
-/* mahalle indirildiyse harita yalnız telefondaki veriden çizilir; internet aranmaz */
-function refreshOff(){if(!offLoaded)return;const on=off.size>0&&(ovw||sel.some(m=>off.has(m)));
-  if(on!==local){local=on;offMode=on;for(const n of ['tilePane','base','roads'])map.getPane(n).style.display=on?'none':'';}
-  const was=window.kbLocal;window.kbLocal=on;map.getContainer().style.background=on?'#f4f3ef':'';if(on)map.removeLayer(roadG);else if(!map.hasLayer(roadG))roadG.addTo(map);
-  if(was&&!on)map.eachLayer(l=>{if(l instanceof L.TileLayer)l.redraw();});
-  drawOff();}
+let local=false,offLoaded=false; /* local: harita telefondaki veriden çiziliyor */
 const hits=(b,v)=>!(b[2]<v.getSouth()||b[0]>v.getNorth()||b[3]<v.getWest()||b[1]>v.getEast());
 const sameSt=(a,b)=>!b||fold(a).replace(/[\s.]/g,'').includes(fold(b).replace(/[\s.]/g,''));
-const rz0=z=>z>=19?12:z>=18?9:z>=17?6:z>=16?4:z>=15?3:2;
-const SPR=new Map();
-function sprite(s,size,color,dpr){const key=s+'|'+size+color+dpr;let c=SPR.get(key);if(c)return c;
-  c=document.createElement('canvas');const g=c.getContext('2d'),f='bold '+size+'px system-ui,sans-serif';g.font=f;const w=Math.ceil(g.measureText(s).width)+8,h=Math.ceil(size*1.5)+6;
-  c.width=Math.ceil(w*dpr);c.height=Math.ceil(h*dpr);g.setTransform(dpr,0,0,dpr,0,0);g.font=f;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=3.5;g.strokeStyle='#fff';g.strokeText(s,w/2,h/2);g.fillStyle=color;g.fillText(s,w/2,h/2);
-  c.w=w;c.h=h;if(SPR.size>6000)SPR.clear();SPR.set(key,c);return c;}
-const stamp=(x,c,X,Y)=>x.drawImage(c,X-c.w/2,Y-c.h/2,c.w,c.h);
-const TW=new Map();function tw(x,s,size){const key=size+'|'+s;let w=TW.get(key);if(w===undefined){w=x.measureText(s).width;TW.set(key,w);}return w;}
 /* aranan kapının binası: noktayı içeren ya da kenarı en yakın olan (~8 m) */
 function binaOf(recs,lat,lon){let best=null,bd=8e-5;for(const r of recs)for(const o of r.bina){const b=o.b;if(lat<b[0]-bd||lat>b[2]+bd||lon<b[1]-bd||lon>b[3]+bd)continue;
   for(const pg of o.p){if(inPoly([lat,lon],[pg]))return o;const g=pg[0];for(let i=1;i<g.length;i++){const ax=g[i-1][0],ay=g[i-1][1]*.75,dx=g[i][0]-ax,dy=g[i][1]*.75-ay,t=Math.max(0,Math.min(1,((lat-ax)*dx+(lon*.75-ay)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(lat-ax-dx*t,lon*.75-ay-dy*t);if(d<bd){bd=d;best=o;}}}}
   return best;}
 const offRecs=()=>[...off.values()].filter(r=>ovw||!sel.length||sel.includes(r.m)||(typeof pack!=='undefined'&&pack&&pack.includes(r.m))||r.m===cutExtra);
-const P0=p=>{let w=PW.get(p);if(!w){w=map.project(p,0);PW.set(p,w);}return w;};
 const hsNow=()=>maskMode==='yol'&&maskLines&&maskLines.length?maskLines:null; /* aranan sokak */
-let paintQ=0,lastSig='',lastML=null,recsNow=[],foundNow=[],binaNow=[];const LAY=new Map(); /* yazıların yeri: her yakınlık için bir kez */
-/* ekranda görünen karolar HEMEN boyanır; yalnız ekran dışındaki yedekler sırayla */
-let tileQ=[],tileRun=0,syncNow=false;
-function nextTile(){tileRun=0;let j;while((j=tileQ.shift())){if(j.c.z!==map.getZoom()||!j.t.parentNode)continue;paintTile(j.t,j.c);j.done(null,j.t);break;}if(tileQ.length)tileRun=requestAnimationFrame(nextTile);}
-const seen=c=>{const b=map.getPixelBounds(map.getCenter(),c.z),x=c.x*512,y=c.y*512;return x<b.max.x&&x+512>b.min.x&&y<b.max.y&&y+512>b.min.y;};
-const OffL=L.GridLayer.extend({_update:gu0,createTile(c,done){const t=document.createElement('canvas');
-  if(syncNow||seen(c)){paintTile(t,c);setTimeout(()=>done(null,t),0);}else{tileQ.push({t,c,done});if(!tileRun)tileRun=requestAnimationFrame(nextTile);}
-  return t;}});
-const offL=new OffL({pane:'offv',tileSize:512,keepBuffer:1,updateWhenIdle:false,updateWhenZooming:false,updateInterval:100,maxZoom:19});
-function drawOff(){if(!paintQ)paintQ=requestAnimationFrame(()=>{paintQ=0;paintOff();});}
-/* yalnız bir şey değiştiyse yeniden çiz; kaydırma ve yakınlaştırmayı Leaflet halleder */
-function paintOff(){
-  if(!local){if(map.hasLayer(offL))map.removeLayer(offL);lastSig='';return;}
-  const recs=offRecs(),sig=[recs.map(r=>r.m+r.d.t).join(),sel.join(),offHl?offHl.no+'|'+offHl.street:'',maskMode,allMah?1:0].join(';');
-  if(sig===lastSig&&maskLines===lastML&&map.hasLayer(offL))return;
-  lastSig=sig;lastML=maskLines;recsNow=recs;LAY.clear();
-  foundNow=[];if(offHl)for(const r of recs)r.d.k.forEach((k,i)=>{const g=up(k[3])===offHl.no,p=up(r.e[i])===offHl.no;if((g||p)&&sameSt(k[0],offHl.street))foundNow.push({k,g});});
-  binaNow=foundNow.slice(0,60).map(f=>({o:binaOf(recs,f.k[1],f.k[2]),g:f.g})).filter(b=>b.o);
-  syncNow=true;tileQ=[];if(map.hasLayer(offL))offL.redraw();else offL.addTo(map);syncNow=false;warm();
-}
-/* bir yakınlık için bütün yazıların yeri (dünya pikseli) */
-function layout(z){
-  let lay=LAY.get(z);if(lay)return lay;
-  const sc=Math.pow(2,z),x=document.createElement('canvas').getContext('2d');
-  const pt=p=>{const w=P0(p);return [w.x*sc,w.y*sc];};
-  lay={names:z>=15?roadNames(x,recsNow,pt,z,hsNow()):[],bn:[],dots:[],labs:[],size:z>=18?12:11};
-  if(z>=17){
-    for(const r of recsNow)for(const o of r.bina){if(!o.n||!BLD.test(up(o.n)))continue;const q=pt([(o.b[0]+o.b[2])/2,(o.b[1]+o.b[3])/2]);lay.bn.push([tcp(o.n),q[0],q[1]-14]);}
-    /* bütün noktalar, sonra sığan numaralar (seçili mahalle önce); sığmayan yaklaşınca çıkar */
-    const size=lay.size,taken=new Map(),list=[...recsNow].sort((a,b)=>sel.includes(b.m)-sel.includes(a.m));
-    x.font='bold '+size+'px system-ui,sans-serif';
-    for(const r of list)for(const k of r.d.k){const q=pt([k[1],k[2]]);lay.dots.push(q);
-      const w=tw(x,k[3],size)+3,X=q[0]-w/2,Y=q[1]+3,h=size+1,cx=Math.floor(q[0]/40),cy=Math.floor(Y/40);
-      let hit=false;for(let i=cx-2;i<=cx+2&&!hit;i++)for(let j=cy-1;j<=cy+1&&!hit;j++)hit=(taken.get(i+','+j)||[]).some(o=>X<o[0]+o[2]&&X+w>o[0]&&Y<o[1]+o[3]&&Y+h>o[1]);
-      if(hit)continue;const key=cx+','+cy;if(!taken.has(key))taken.set(key,[]);taken.get(key).push([X,Y,w,h]);
-      lay.labs.push([k[3],q[0],Y+h/2]);}
-  }
-  LAY.set(z,lay);return lay;
-}
-let warmT=0;
-function warm(){clearTimeout(warmT);warmT=setTimeout(()=>{if(!local||fingers)return;const z=map.getZoom();for(const n of [z+1,z-1])if(n>=15&&n<=19&&!LAY.has(n)){layout(n);warm();return;}},250);}
-map.on('moveend zoomend',warm);
-function paintTile(t,co){
-  window.kbPaints=(window.kbPaints||0)+1;
-  const T=512,z=co.z,dpr=Math.min(1.5,window.devicePixelRatio||1),ox=co.x*T,oy=co.y*T;
-  t.width=T*dpr;t.height=T*dpr;
-  const x=t.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.lineJoin='round';x.lineCap='round';x.textAlign='center';x.textBaseline='middle';
-  const sc=Math.pow(2,z),pt=p=>{const w=P0(p);return [w.x*sc-ox,w.y*sc-oy];};
-  const line=l=>l.forEach((p,i)=>{const q=pt(p);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);});
-  const text=(s,X,Y,size,color)=>stamp(x,sprite(s,size,color,dpr),X,Y);
-  const M=30,nw=map.unproject([ox-M,oy-M],z),se=map.unproject([ox+T+M,oy+T+M],z),v=L.latLngBounds(nw,se),recs=recsNow;
-  if(z<=17&&allMah){x.strokeStyle='#9aa0a6';x.lineWidth=1.5;x.setLineDash([7,5]);for(const m of allMah)for(const pg of m.p){x.beginPath();line(pg[0]);x.closePath();x.stroke();}x.setLineDash([]);}
-  const hs=hsNow();
-  const all=()=>{x.beginPath();for(const r of recs)for(const o of r.roads)if(hits(o.b,v))line(o.p);},sl=()=>{x.beginPath();for(const l of hs)line(l);};
-  const iw=rz0(z);
-  if(z>=13){x.lineWidth=iw+2.5;x.strokeStyle='#b9bcc2';all();x.stroke();}
-  if(hs){x.lineWidth=iw+6;x.strokeStyle='#1f8a4c';sl();x.stroke();}
-  if(z>=13){x.lineWidth=iw;x.strokeStyle='#fff';all();x.stroke();}
-  if(hs){x.lineWidth=iw;x.strokeStyle='#f1faf4';sl();x.stroke();}
-  /* binalar tek seferde boyanır (hızlı) */
-  if(z>=17){x.fillStyle='#e3e0d9';x.strokeStyle='#b4afa4';x.lineWidth=1.2;x.beginPath();for(const r of recs)for(const o of r.bina){if(!hits(o.b,v))continue;for(const pg of o.p)for(const rg of pg){line(rg);x.closePath();}}x.fill('evenodd');x.stroke();}
-  if(z>=17)for(const b of binaNow){if(!hits(b.o.b,v))continue;x.fillStyle=b.g?'#bfe5cc':'#e6d3f3';x.strokeStyle=b.g?'#1f8a4c':'#7b2cbf';x.lineWidth=2;x.beginPath();for(const pg of b.o.p)for(const rg of pg){line(rg);x.closePath();}x.fill('evenodd');x.stroke();}
-  if(z>=15){const lay=layout(z),near=(X,Y,m)=>X>-m&&X<T+m&&Y>-m&&Y<T+m;
-    for(const n of lay.names){const X=n[1]-ox,Y=n[2]-oy;if(!near(X,Y,n[5]))continue;x.save();x.translate(X,Y);x.rotate(n[3]);text(n[0],0,0,n[6],n[4]);x.restore();}
-    for(const b of lay.bn){const X=b[1]-ox,Y=b[2]-oy;if(near(X,Y,150))text(b[0],X,Y,13,'#444a52');}
-    const d=z>=18?2.6:2.2;x.fillStyle='#8a8a8a';x.beginPath();for(const q of lay.dots){const X=q[0]-ox,Y=q[1]-oy;if(!near(X,Y,4))continue;x.moveTo(X+d,Y);x.arc(X,Y,d,0,7);}x.fill();
-    for(const l of lay.labs){const X=l[1]-ox,Y=l[2]-oy;if(near(X,Y,50))text(l[0],X,Y,lay.size,'#111');}}
-  /* aranan numara: yeşil = güncel no, mor = eski no */
-  if(z>=11)for(const f of foundNow){const q=pt([f.k[1],f.k[2]]),R=z>=18?20:12;if(q[0]<-R-3||q[0]>T+R+3||q[1]<-R-3||q[1]>T+R+3)continue;x.fillStyle=f.g?'#1f8a4c':'#7b2cbf';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(q[0],q[1],R,0,7);x.fill();x.stroke();
-    if(z>=18){x.font='bold 17px system-ui,sans-serif';x.fillStyle='#fff';x.fillText(f.k[3],q[0],q[1]);}}
-}
-/* sokak/cadde adları: aynı adlı parçalar uç uca eklenir (bir kez); yazının yeri haritaya bağlıdır, kaydırınca yer değiştirmez */
-let chainC=null,chainK=[];
-function chains(recs){
-  if(recs.length===chainK.length&&recs.every((r,i)=>r.roads===chainK[i]))return chainC;
+const GF=(type,coordinates,properties={})=>({type:'Feature',properties,geometry:{type,coordinates}});
+const GC=features=>({type:'FeatureCollection',features});
+const LO=l=>l.map(p=>[p[1],p[0]]);
+/* aynı adlı yol parçalarını uç uca ekle: kısa parçalarda da ad yazılabilsin */
+function joinRoads(recs){
   const by=new Map();for(const r of recs)for(const o of r.roads){if(!o.n||o.p.length<2)continue;if(!by.has(o.n))by.set(o.n,[]);by.get(o.n).push(o.p);}
   const K=p=>p[0].toFixed(5)+','+p[1].toFixed(5),out=[];
-  const TURN=0.6,head=(a,b)=>Math.atan2(b[0]-a[0],(b[1]-a[1])*0.75),turn=(a,b)=>{const d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d;};
-  const add=(n,c)=>{if(c.length<2)return;const la=c.map(p=>p[0]),lo=c.map(p=>p[1]);let len=0;for(let i=1;i<c.length;i++)len+=Math.hypot(c[i][0]-c[i-1][0],(c[i][1]-c[i-1][1])*0.75);
-    out.push({n,p:c,len,b:[Math.min(...la),Math.min(...lo),Math.max(...la),Math.max(...lo)]});};
-  for(const [n,segs] of by){const ends=new Map();segs.forEach((s,i)=>{for(const e of [s[0],s[s.length-1]]){const k=K(e);if(!ends.has(k))ends.set(k,[]);ends.get(k).push(i);}});
-    const used=new Set();
-    segs.forEach((s,i)=>{if(used.has(i))return;used.add(i);let c=s.slice();
-      for(let side=0;side<2;side++){for(;;){const k=K(c[c.length-1]),h=head(c[c.length-2],c[c.length-1]);let j=null,nx=null,bt=TURN;
-        for(const q of ends.get(k)||[]){if(used.has(q))continue;const t=segs[q],o=K(t[0])===k?t:t.slice().reverse(),d=turn(h,head(o[0],o[1]));if(d<=bt){bt=d;j=q;nx=o;}}
-        if(j==null)break;used.add(j);c=c.concat(nx.slice(1));}c.reverse();}
-      /* keskin dönüşte böl: yazı her zaman altındaki düz parçanın yönünde olsun */
-      const d=c.filter((p,i)=>!i||i===c.length-1||Math.hypot(p[0]-c[i-1][0],p[1]-c[i-1][1])>2e-5);
-      let part=[d[0]],h0=null;
-      for(let i=1;i<d.length;i++){const h=head(d[i-1],d[i]);if(h0!==null&&turn(h0,h)>TURN){add(n,part);part=[d[i-1]];h0=null;}if(h0===null)h0=h;part.push(d[i]);}
-      add(n,part);});}
-  chainK=recs.map(r=>r.roads);return chainC=out.sort((a,b)=>b.len-a.len);
-}
-function roadNames(x,recs,pt,z,hs){
-  const K=p=>p[0].toFixed(5)+','+p[1].toFixed(5),hk=new Set(hs?hs.flat().map(K):[]),isH=c=>hk.size&&c.p.filter(p=>hk.has(K(p))).length*2>c.p.length;
-  const size=z>=18?14:z>=17?13:z>=16?11:10,gap=size*0.95,grid=new Map(),done=new Map(),out=[];
-  x.font='bold '+size+'px system-ui,sans-serif';
-  const short=s=>z>=18?s:s.replace(/ Soka[kğ]ı?$/,' Sk.').replace(/ Caddesi$/,' Cd.').replace(/ Bulvarı$/,' Blv.');
-  const L=[];
-  for(const c of chains(recs)){
-    const P=c.p.map(pt),D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
-    const len=D[D.length-1],s=short(tc(c.n)),w=tw(x,s,size);if(len<Math.min(22,w*0.5))continue;L.push({P,D,len,s,w,h:isH(c)});}
-  const put=(c,m)=>{const {P,D,s,w}=c,at=d=>{let i=1;while(i<P.length-1&&D[i]<d)i++;const l=D[i]-D[i-1],t=l?(d-D[i-1])/l:0;return [P[i-1][0]+(P[i][0]-P[i-1][0])*t,P[i-1][1]+(P[i][1]-P[i-1][1])*t];};
-    const M=at(m),a=at(m-w/2),b=at(m+w/2);let g=Math.atan2(b[1]-a[1],b[0]-a[0]);if(g>1.15)g-=Math.PI;if(g<-1.99)g+=Math.PI;
-    if((done.get(s)||[]).some(d=>Math.hypot(d[0]-M[0],d[1]-M[1])<200))return true;
-    const pts=[],steps=Math.max(1,Math.ceil(w/(size*0.6)));for(let k=0;k<=steps;k++){const q=-w/2+w*k/steps;pts.push([M[0]+Math.cos(g)*q,M[1]+Math.sin(g)*q]);}
-    for(const p of pts){const i=Math.floor(p[0]/gap),j=Math.floor(p[1]/gap);for(let u=-1;u<2;u++)for(let t=-1;t<2;t++)if((grid.get((i+u)+','+(j+t))||[]).some(o=>Math.hypot(o[0]-p[0],o[1]-p[1])<gap))return false;}
-    for(const p of pts){const k=Math.floor(p[0]/gap)+','+Math.floor(p[1]/gap);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(p);}
-    if(!done.has(s))done.set(s,[]);done.get(s).push(M);out.push([s,M[0],M[1],g,c.h?'#14532d':'#555a63',w/2+20,size]);return true;};
-  const F=[0.5,0.35,0.65,0.25,0.75,0.15,0.85,0.05,0.95];
-  /* 1) her sokağa bir ad, önce kısa ara sokaklar (yeri az olanlar) 2) uzun caddelere tekrar */
-  for(const c of [...L].sort((a,b)=>!!b.h-!!a.h||a.len-b.len))F.some(f=>put(c,c.len*f));
-  for(const c of L){const count=Math.floor(c.len/320);if(count>1)for(let k=0;k<count;k++)F.some(f=>put(c,c.len*(k+f)/count));}
+  for(const [n,list] of by){const segs=list.slice();while(segs.length){let c=segs.pop().slice();
+    for(let grew=true;grew;){grew=false;for(let i=0;i<segs.length;i++){const q=segs[i],a=K(c[0]),z=K(c[c.length-1]),b=K(q[0]),y=K(q[q.length-1]);
+      if(z===b)c=c.concat(q.slice(1));else if(z===y)c=c.concat(q.slice().reverse().slice(1));else if(a===y)c=q.concat(c.slice(1));else if(a===b)c=q.slice().reverse().concat(c.slice(1));else continue;
+      segs.splice(i,1);grew=true;break;}}
+    out.push({n,p:c});}}
   return out;
 }
+let ml=null,mlReady=false,mlDiv=null,fromML=false,toML=false,mlZ=0;
+const SRC=['mah','roads','hs','bina','fb','names','bn','doors','fd'],DATA={};
+function setSrc(id,features){DATA[id]=GC(features);if(mlReady)ml.getSource(id).setData(DATA[id]);}
+function mlStyle(){
+  const w=(a,b,c)=>['interpolate',['exponential',2],['zoom'],13,a,18,b,20,c],halo={'text-halo-color':'#fff','text-halo-width':1.6},round={'line-cap':'round','line-join':'round'},
+    txt=(extra)=>({'text-font':['noto'],...extra});
+  const sources={};for(const id of SRC)sources[id]={type:'geojson',data:DATA[id]||GC([]),maxzoom:18,tolerance:.2};
+  const line=(id,src,color,width)=>({id,type:'line',source:src,layout:round,paint:{'line-color':color,'line-width':width}});
+  return {version:8,glyphs:new URL('fonts/',location.href).href+'{fontstack}/{range}.pbf',sources,layers:[
+    {id:'bg',type:'background',paint:{'background-color':'#f4f3ef'}},
+    {id:'mah',type:'line',source:'mah',maxzoom:16.5,paint:{'line-color':'#9aa0a6','line-width':1.5,'line-dasharray':[5,4]}},
+    line('rc','roads','#b9bcc2',w(3,14,44)),line('hsc','hs','#1f8a4c',w(7,20,52)),line('rf','roads','#fff',w(2,11,40)),line('hsf','hs','#f1faf4',w(2,11,40)),
+    {id:'bina',type:'fill',source:'bina',minzoom:15,paint:{'fill-color':'#e3e0d9','fill-outline-color':'#b4afa4'}},
+    {id:'fbf',type:'fill',source:'fb',paint:{'fill-color':['case',['get','g'],'#bfe5cc','#e6d3f3']}},
+    line('fbl','fb',['case',['get','g'],'#1f8a4c','#7b2cbf'],2),
+    {id:'dot',type:'circle',source:'doors',minzoom:16,paint:{'circle-color':'#8a8a8a','circle-radius':2.4}},
+    {id:'bn',type:'symbol',source:'bn',minzoom:16,layout:txt({'text-field':['get','n'],'text-size':12}),paint:{'text-color':'#444a52',...halo}},
+    {id:'no',type:'symbol',source:'doors',minzoom:15.8,layout:txt({'text-field':['get','no'],'text-size':12,'text-variable-anchor':['top','bottom','left','right'],'text-radial-offset':.35,'text-padding':1}),paint:{'text-color':'#111',...halo}},
+    {id:'sn',type:'symbol',source:'names',minzoom:13.5,layout:txt({'symbol-placement':'line','symbol-spacing':220,'symbol-sort-key':['case',['get','h'],0,1],'text-field':['get','n'],'text-size':['interpolate',['linear'],['zoom'],14,10,18,14],'text-max-angle':35,'text-padding':1}),paint:{'text-color':['case',['get','h'],'#14532d','#555a63'],...halo}},
+    {id:'fdc',type:'circle',source:'fd',paint:{'circle-color':['case',['get','g'],'#1f8a4c','#7b2cbf'],'circle-radius':['interpolate',['linear'],['zoom'],14,11,17,20],'circle-stroke-color':'#fff','circle-stroke-width':3}},
+    {id:'fdt',type:'symbol',source:'fd',minzoom:16,layout:txt({'text-field':['get','no'],'text-size':17,'text-allow-overlap':true,'text-ignore-placement':true}),paint:{'text-color':'#fff'}}
+  ]};
+}
+const mlView=()=>{const c=map.getCenter();return {center:[c.lng,c.lat],zoom:map.getZoom()-1};};
+function mlSync(){if(!local||!ml||fromML)return;toML=true;ml.jumpTo(mlView());toML=false;}
+function mlInit(){
+  if(ml)return;
+  mlDiv=document.createElement('div');mlDiv.id='ml';const box=map.getContainer();box.insertBefore(mlDiv,box.firstChild);
+  ml=new maplibregl.Map({container:mlDiv,style:mlStyle(),...mlView(),attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxZoom:19.5,minZoom:8,fadeDuration:0});
+  ml.touchZoomRotate.disableRotation();ml.keyboard.disableRotation();
+  ml.on('load',()=>{mlReady=true;for(const id of SRC)if(DATA[id])ml.getSource(id).setData(DATA[id]);});
+  /* parmak hareketi MapLibre'de; Leaflet aynı yere getirilir */
+  ml.on('movestart',e=>{if(toML)return;mlZ=map.getZoom();map.fire('movestart');});
+  ml.on('dragstart',()=>map.fire('dragstart'));
+  ml.on('move',()=>{if(toML)return;const c=ml.getCenter(),ll=L.latLng(c.lat,c.lng),z=ml.getZoom()+1;fromML=true;
+    if(Math.abs(z-map.getZoom())>1e-6)map._move(ll,z);else{map._rawPanBy(map.project(ll).subtract(map.project(map.getCenter())));map.fire('move');}fromML=false;});
+  ml.on('moveend',()=>{if(toML)return;fromML=true;map._moveEnd(Math.abs(map.getZoom()-mlZ)>1e-6);mlZ=map.getZoom();fromML=false;});
+}
+map.on('move zoom viewreset',mlSync);
+map.on('resize',()=>{if(ml){ml.resize();mlSync();}});
+const LH=['dragging','touchZoom','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard','tap'];
+function mlShow(on){
+  const box=map.getContainer();box.classList.toggle('ml-on',on);
+  for(const h of LH)if(map[h])map[h][on?'disable':'enable']();
+  map.options.zoomSnap=on?0:1;map.options.maxZoom=on?20.5:19;map._zoomAnimated=!on&&L.Browser.any3d;
+  if(on){mlInit();mlDiv.hidden=false;ml.resize();mlSync();}
+  else{if(mlDiv)mlDiv.hidden=true;map.setView(map.getCenter(),Math.min(19,Math.round(map.getZoom())),{animate:false});}
+}
+/* mahalle indirildiyse harita yalnız telefondaki veriden çizilir; internet aranmaz */
+function refreshOff(){if(!offLoaded)return;const on=off.size>0&&(ovw||sel.some(m=>off.has(m)));
+  if(on!==local){local=on;offMode=on;window.kbLocal=on;for(const n of ['tilePane','base','roads'])map.getPane(n).style.display=on?'none':'';
+    if(on)map.removeLayer(roadG);else if(!map.hasLayer(roadG))roadG.addTo(map);
+    mlShow(on);if(!on)map.eachLayer(l=>{if(l instanceof L.TileLayer)l.redraw();});}
+  else window.kbLocal=on;
+  drawOff();}
+let paintQ=0,lastData='',lastHl='',lastML=null;
+function drawOff(){if(!paintQ)paintQ=requestAnimationFrame(()=>{paintQ=0;paintOff();});}
+/* yalnız değişen katman yenilenir */
+function paintOff(){
+  if(!local){lastData=lastHl='';return;}
+  const recs=offRecs(),sig=[recs.map(r=>r.m+r.d.t).join(),sel.join(),allMah?1:0].join(';');
+  if(sig!==lastData){lastData=sig;lastHl='';
+    const doors=[],bina=[],bn=[],roads=[];
+    for(const r of [...recs].sort((a,b)=>sel.includes(b.m)-sel.includes(a.m))){
+      for(const o of r.roads)roads.push(GF('LineString',LO(o.p)));
+      for(const o of r.bina){bina.push(GF('MultiPolygon',o.p.map(pg=>pg.map(LO))));if(o.n&&BLD.test(up(o.n)))bn.push(GF('Point',[(o.b[1]+o.b[3])/2,(o.b[0]+o.b[2])/2],{n:tcp(o.n)}));}
+      for(const k of r.d.k)doors.push(GF('Point',[k[2],k[1]],{no:String(k[3])}));}
+    setSrc('roads',roads);setSrc('bina',bina);setSrc('bn',bn);setSrc('doors',doors);
+    const mh=[];if(allMah)for(const m of allMah)for(const pg of m.p)mh.push(GF('LineString',LO(pg[0])));setSrc('mah',mh);}
+  const hl=offHl?offHl.no+'|'+offHl.street:'';
+  if(lastHl!==hl+'#'||maskLines!==lastML){lastHl=hl+'#';lastML=maskLines;const hs=hsNow();
+    const found=[];if(offHl)for(const r of recs)r.d.k.forEach((k,i)=>{const g=up(k[3])===offHl.no,p=up(r.e[i])===offHl.no;if((g||p)&&sameSt(k[0],offHl.street))found.push({k,g});});
+    setSrc('fd',found.map(f=>GF('Point',[f.k[2],f.k[1]],{g:f.g,no:String(f.k[3])})));
+    setSrc('fb',found.slice(0,60).map(f=>({o:binaOf(recs,f.k[1],f.k[2]),g:f.g})).filter(b=>b.o).map(b=>GF('MultiPolygon',b.o.p.map(pg=>pg.map(LO)),{g:b.g})));
+    setSrc('hs',(hs||[]).map(l=>GF('LineString',LO(l))));
+    const K=p=>p[0].toFixed(5)+','+p[1].toFixed(5),hk=new Set(hs?hs.flat().map(K):[]);
+    const sh=n=>tc(n).replace(/ Soka[kğ]ı?$/,' Sk.').replace(/ Caddesi$/,' Cd.').replace(/ Bulvarı$/,' Blv.');
+    setSrc('names',joinRoads(recs).map(c=>GF('LineString',LO(c.p),{n:sh(c.n),h:hk.size>0&&c.p.filter(p=>hk.has(K(p))).length*2>c.p.length})));}
+}
+map.getContainer().addEventListener('click',()=>{},{passive:true});
 /* parmak ekrandayken yeniden çizme; bırakınca bir kez çiz */
 let fingers=0,drawT=null;
 for(const ev of ['touchstart','touchend','touchcancel'])map.getContainer().addEventListener(ev,e=>{fingers=e.touches.length;},{passive:true,capture:true});
