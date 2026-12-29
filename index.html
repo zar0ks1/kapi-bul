@@ -1091,21 +1091,25 @@ function chains(recs){
   chainK=recs.map(r=>r.roads);return chainC=out.sort((a,b)=>b.len-a.len);
 }
 function roadNames(x,recs,pt,text,v,z){
-  const size=z>=17?14:z>=16?13:11,grid=new Map(),done=new Map();x.font='bold '+size+'px system-ui,sans-serif';
-  const sz0=map.getSize(),g0=map.project(map.containerPointToLatLng([-sz0.x*OFFP,-sz0.y*OFFP]),z),cell=(X,Y)=>{return [Math.floor((X+g0.x)/size),Math.floor((Y+g0.y)/size)];};
+  const size=z>=18?14:z>=17?13:z>=16?11:10,gap=size*0.95,grid=new Map(),done=new Map(),sz0=map.getSize();
+  const g0=map.project(map.containerPointToLatLng([-sz0.x*OFFP,-sz0.y*OFFP]),z);
+  x.font='bold '+size+'px system-ui,sans-serif';
+  const short=s=>z>=18?s:s.replace(/ Soka[kğ]ı?$/,' Sk.').replace(/ Caddesi$/,' Cd.').replace(/ Bulvarı$/,' Blv.');
+  const L=[];
   for(const c of chains(recs)){if(!hits(c.b,v))continue;
-    const P=c.p.map(pt),L2=[0];for(let i=1;i<P.length;i++)L2.push(L2[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
-    const len=L2[L2.length-1],s=tc(c.n),w=x.measureText(s).width;if(len<w*0.5)continue;
-    const at=d=>{let i=1;while(i<P.length-1&&L2[i]<d)i++;const l=L2[i]-L2[i-1],t=l?Math.max(0,Math.min(1,(d-L2[i-1])/l)):0;return [P[i-1][0]+(P[i][0]-P[i-1][0])*t,P[i-1][1]+(P[i][1]-P[i-1][1])*t];};
-    const count=Math.max(1,Math.floor(len/300));
-    for(let k=0;k<count;k++){
-      for(const f of [0.5,0.3,0.7,0.4,0.6,0.2,0.8,0.1,0.9]){const m=len*(k+f)/count,M=at(m),a=at(m-w/2),b=at(m+w/2);
-        let g=Math.atan2(b[1]-a[1],b[0]-a[0]);if(g>Math.PI/2)g-=Math.PI;if(g<-Math.PI/2)g+=Math.PI;
-        const near=(done.get(s)||[]).some(d=>Math.hypot(d[0]-M[0],d[1]-M[1])<200);if(near)break;
-        const cells=[];for(let q=-w/2;q<=w/2+1;q+=size*0.8)cells.push(cell(M[0]+Math.cos(g)*q,M[1]+Math.sin(g)*q));
-        if(cells.some(([i,j])=>{for(let u=-1;u<2;u++)for(let t=-1;t<2;t++)if(grid.has((i+u)+','+(j+t)))return true;return false;}))continue;
-        for(const [i,j] of cells)grid.set(i+','+j,1);if(!done.has(s))done.set(s,[]);done.get(s).push(M);
-        x.save();x.translate(M[0],M[1]);x.rotate(g);text(s,0,0,size,'#0b3d91');x.restore();break;}}}
+    const P=c.p.map(pt),D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+    const len=D[D.length-1],s=short(tc(c.n)),w=x.measureText(s).width;if(len<Math.min(22,w*0.5))continue;L.push({P,D,len,s,w,n:0});}
+  const put=(c,m)=>{const {P,D,s,w}=c,at=d=>{let i=1;while(i<P.length-1&&D[i]<d)i++;const l=D[i]-D[i-1],t=l?(d-D[i-1])/l:0;return [P[i-1][0]+(P[i][0]-P[i-1][0])*t,P[i-1][1]+(P[i][1]-P[i-1][1])*t];};
+    const M=at(m),a=at(m-w/2),b=at(m+w/2);let g=Math.atan2(b[1]-a[1],b[0]-a[0]);if(g>Math.PI/2)g-=Math.PI;if(g<-Math.PI/2)g+=Math.PI;
+    if((done.get(s)||[]).some(d=>Math.hypot(d[0]-M[0],d[1]-M[1])<200))return true;
+    const pts=[],steps=Math.max(1,Math.ceil(w/(size*0.6)));for(let k=0;k<=steps;k++){const q=-w/2+w*k/steps;pts.push([M[0]+Math.cos(g)*q+g0.x,M[1]+Math.sin(g)*q+g0.y]);}
+    for(const p of pts){const i=Math.floor(p[0]/gap),j=Math.floor(p[1]/gap);for(let u=-1;u<2;u++)for(let t=-1;t<2;t++)if((grid.get((i+u)+','+(j+t))||[]).some(o=>Math.hypot(o[0]-p[0],o[1]-p[1])<gap))return false;}
+    for(const p of pts){const k=Math.floor(p[0]/gap)+','+Math.floor(p[1]/gap);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(p);}
+    if(!done.has(s))done.set(s,[]);done.get(s).push(M);x.save();x.translate(M[0],M[1]);x.rotate(g);text(s,0,0,size,'#0b3d91');x.restore();return true;};
+  const F=[0.5,0.35,0.65,0.25,0.75,0.15,0.85,0.05,0.95];
+  /* 1) her sokağa bir ad, önce kısa ara sokaklar (yeri az olanlar) 2) uzun caddelere tekrar */
+  for(const c of [...L].sort((a,b)=>a.len-b.len))F.some(f=>put(c,c.len*f));
+  for(const c of L){const count=Math.floor(c.len/320);if(count>1)for(let k=0;k<count;k++)F.some(f=>put(c,c.len*(k+f)/count));}
 }
 map.on('moveend zoomend resize',refreshOff);
 function firstRun(){
