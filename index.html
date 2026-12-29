@@ -1056,11 +1056,12 @@ const offRecs=()=>[...off.values()].filter(r=>ovw||!sel.length||sel.includes(r.m
 const P0=p=>{let w=PW.get(p);if(!w){w=map.project(p,0);PW.set(p,w);}return w;};
 const hsNow=()=>maskMode==='yol'&&maskLines&&maskLines.length?maskLines:null; /* aranan sokak */
 let paintQ=0,lastSig='',lastML=null,recsNow=[],foundNow=[],binaNow=[];const LAY=new Map(); /* yazıların yeri: her yakınlık için bir kez */
-/* yeni karolar kare başına birer birer boyanır (yakınlaştırınca donmaz) */
+/* ekranda görünen karolar HEMEN boyanır; yalnız ekran dışındaki yedekler sırayla */
 let tileQ=[],tileRun=0,syncNow=false;
 function nextTile(){tileRun=0;let j;while((j=tileQ.shift())){if(j.c.z!==map.getZoom()||!j.t.parentNode)continue;paintTile(j.t,j.c);j.done(null,j.t);break;}if(tileQ.length)tileRun=requestAnimationFrame(nextTile);}
+const seen=c=>{const b=map.getPixelBounds(map.getCenter(),c.z),x=c.x*512,y=c.y*512;return x<b.max.x&&x+512>b.min.x&&y<b.max.y&&y+512>b.min.y;};
 const OffL=L.GridLayer.extend({_update:gu0,createTile(c,done){const t=document.createElement('canvas');
-  if(syncNow){paintTile(t,c);setTimeout(()=>done(null,t),0);}else{tileQ.push({t,c,done});if(!tileRun)tileRun=requestAnimationFrame(nextTile);}
+  if(syncNow||seen(c)){paintTile(t,c);setTimeout(()=>done(null,t),0);}else{tileQ.push({t,c,done});if(!tileRun)tileRun=requestAnimationFrame(nextTile);}
   return t;}});
 const offL=new OffL({pane:'offv',tileSize:512,keepBuffer:1,updateWhenIdle:false,updateWhenZooming:false,updateInterval:100,maxZoom:19});
 function drawOff(){if(!paintQ)paintQ=requestAnimationFrame(()=>{paintQ=0;paintOff();});}
@@ -1072,7 +1073,7 @@ function paintOff(){
   lastSig=sig;lastML=maskLines;recsNow=recs;LAY.clear();
   foundNow=[];if(offHl)for(const r of recs)r.d.k.forEach((k,i)=>{const g=up(k[3])===offHl.no,p=up(r.e[i])===offHl.no;if((g||p)&&sameSt(k[0],offHl.street))foundNow.push({k,g});});
   binaNow=foundNow.slice(0,60).map(f=>({o:binaOf(recs,f.k[1],f.k[2]),g:f.g})).filter(b=>b.o);
-  syncNow=true;tileQ=[];if(map.hasLayer(offL))offL.redraw();else offL.addTo(map);syncNow=false;
+  syncNow=true;tileQ=[];if(map.hasLayer(offL))offL.redraw();else offL.addTo(map);syncNow=false;warm();
 }
 /* bir yakınlık için bütün yazıların yeri (dünya pikseli) */
 function layout(z){
@@ -1093,6 +1094,9 @@ function layout(z){
   }
   LAY.set(z,lay);return lay;
 }
+let warmT=0;
+function warm(){clearTimeout(warmT);warmT=setTimeout(()=>{if(!local||fingers)return;const z=map.getZoom();for(const n of [z+1,z-1])if(n>=15&&n<=19&&!LAY.has(n)){layout(n);warm();return;}},250);}
+map.on('moveend zoomend',warm);
 function paintTile(t,co){
   window.kbPaints=(window.kbPaints||0)+1;
   const T=512,z=co.z,dpr=Math.min(1.5,window.devicePixelRatio||1),ox=co.x*T,oy=co.y*T;
