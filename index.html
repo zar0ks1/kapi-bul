@@ -271,7 +271,6 @@ button:active,.btn:active{filter:brightness(.92)}
 <script>
 {
 const MAHS="ACIKLI|AĞCAGÜNEY|AHUBABA|AKÇALTI|AKÇATARLA|AKKUZULU|ALİ FUAT BAŞGİL|ALİBEYLİ|ALLI|ARIM KÖSELİ|AŞAĞI DİKENCİK|AŞAĞI DONURLU|AŞAĞI ESENLİ|AŞAĞI KAVACIK|AŞAĞI MUSALLA|AŞAĞI TURGUTLU|AŞIKLI|ATAKÖY|BAFRACALI|BAHÇELİEVLER|BAYRAMLI|BEYLERCE|BEYYENİCE|BEZİRGAN|BOYACILI|BÖLMEÇAYIR|CANLI|CUMHURİYET|ÇALTI|ÇAMLICA|ÇATAK|ÇAY|ÇAYVAR|ÇELİKLİ|ÇERÇİLER|ÇINARLIK|DALBAHÇE|DAMLATAŞ|DEMİRASLAN|DEMİRCİLİ|DEMİRLİ|DENİZLER|DEYİNCEK|DİKBIYIK|DURAKBAŞI|DURUSU|EĞERCİLİ|EĞRİDERE|EĞRİKUM|EPÇELİ|ESENÇAY|ESENTEPE|GAZİ|GÖKÇEÇAKMAK|GÖKÇELİ|GÜLDERE|GÜLÖREN|GÜLYAZI|GÜNEŞLİ|GÜZPINAR|HACILIÇAY|HASBAHÇE|HELVACALI|HÜRRİYET|IRMAKSIRTI|İSTİKLAL|KABACEVİZ|KARAAĞAÇ|KARABAHÇE|KARACALI|KARAKAYA|KARAKULAK|KARAMUSTAFALI|KAYDAN|KEMER|KESTANEPINAR|KIZILOT|KİRAZBUCAĞI|KİRAZLIKÇAY|KOCAKAVAK|KOLDERE|KONUKLUK|KÖKLÜK|KÖROĞLU|KUMKÖY|KUMTEPE|KURTAHMETLİ|KURTULUŞ|KUŞÇULU|KUŞHANE|KÜRTÜN|MAHMUTLU|MELİK|MUSÇALI|NAMAZLI|ORDU|ORDUBAŞI|ORTA|OTLUK|OVACIK|OYMALI|ÖMERLİ|PAŞAYAZI|PORSUK|SAHİL|SARAÇLI|SARICALI|SEFALI|SELİMİYE|SIĞIRTMAÇ|SOĞUCAK|SUĞLUCA|SUNGURLU|ŞENYURT|ŞEYHGÜVEN|ŞEYHHABİL|TAŞDEMİR|TATARLI|TİLKİLİ|TURGUTLU|ULUKÖY|ULUPINAR|UMUT|USTACALI|UZUNLU|ÜÇKÖPRÜ|VAKIFKÖPRÜ|YALI|YAMANLI|YAYCILAR|YENİ KARACALI|YENİ KIŞLA|YENİ KÖSELİ|YEŞİLDERE|YEŞİLIRMAK|YEŞİLOVA|YUKARI AĞCAGÜNEY|YUKARI DİKENCİK|YUKARI DONURLU|YUKARI ESENLİ|YUKARI KARABAHÇE|YUKARI KAVACIK|ZÜMRÜT".split('|');
-const OLD='https://keos.carsamba.bel.tr/cbsproxy/features?collection=public.ykr_kapi&limit=30000&filter=';
 const WMS='https://keos.carsamba.bel.tr/geoserver/YKR/wms';
 const API2='https://keos.carsamba.bel.tr/cbsproxy/features?';
 const mp=g=>g.type==='Polygon'?[g.coordinates]:g.coordinates; /* Polygon/MultiPolygon → çok parçalı */
@@ -468,14 +467,19 @@ $('ref').onclick=()=>sel.length&&activate(sel,true);
 $('packrow').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pkx'){pack=null;store.set('kb-pack',null);drawPack();syncRoads();drawCut();return;}if(b.dataset.pm&&b.dataset.pm!==mah)activate([b.dataset.pm]);};
 $('ref2').onclick=()=>{$('pick').hidden=true;sel.length&&activate(sel,true);};
 function setMah(m,force){return setSel([m],force);}
+/* GÜNCEL kapı numaraları yalnız belediyenin harita katmanında (GetFeatureInfo). cbsproxy'deki ykr_kapi listesi ESKİ numaraları verir, kullanma. */
+const KV=2; /* numara verisinin sürümü */
+const kapiNow=m=>getJ(WMS+'?'+new URLSearchParams({service:'WMS',version:'1.1.1',request:'GetFeatureInfo',layers:'002_kentrehberi_kapi',query_layers:'002_kentrehberi_kapi',styles:'',srs:'EPSG:4326',
+  bbox:'36.4,40.9,37.1,41.5',width:30,height:20,x:15,y:10,buffer:40,feature_count:100000,info_format:'application/json',propertyName:'mahalle_id,yol_adi,kapi_no,eski_kapi_no,poly',
+  CQL_FILTER:"mahalle_adi='"+m.replace(/'/g,"''")+"'",
+  SLD_BODY:'<StyledLayerDescriptor version="1.0.0"><NamedLayer><Name>002_kentrehberi_kapi</Name><UserStyle><FeatureTypeStyle><Rule><PointSymbolizer/></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>'})).then(f=>f.filter(x=>x.geometry&&x.properties.kapi_no));
 async function loadMah(m,force){
-  const c=!force&&store.get('kb-p4-'+m);if(c)return c;
+  const c=!force&&store.get('kb-p5-'+m);if(c)return c;
   await offReady;const o=off.get(m);if(o&&(!force||offMode||!navigator.onLine))return o.d;
-  const r=await fetch(OLD+encodeURIComponent("mahalle_adi='"+m.replace(/'/g,"''")+"'"),{signal:AbortSignal.timeout(20000)});if(!r.ok)throw 0;
-  const j=await r.json();
-  const d={t:Date.now(),mid:j.features[0]?.properties.mahalle_id??null,k:j.features.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6),String(f.properties.kapi_no||'')])};
+  const ft=await kapiNow(m);
+  const d={v:KV,t:Date.now(),mid:ft[0]?.properties.mahalle_id??null,k:ft.map(f=>[f.properties.yol_adi||'',+f.geometry.coordinates[1].toFixed(6),+f.geometry.coordinates[0].toFixed(6),String(f.properties.kapi_no||'')])};
   try{const pr=await fetch(API2+'collection=public.ykr_mahalle&limit=2&filter='+encodeURIComponent("adi='"+m.replace(/'/g,"''")+"'"),{signal:AbortSignal.timeout(8000)});const pj=await pr.json();d.poly=pj.features[0]?mp(pj.features[0].geometry).map(pg=>pg.map(rg=>rg.map(c=>[+c[1].toFixed(6),+c[0].toFixed(6)]))):null;}catch(e){d.poly=null;}
-  store.set('kb-p4-'+m,d);return d;
+  store.set('kb-p5-'+m,d);return d;
 }
 function setSel(list,force){
   if(list.length>1){pack=list.slice();store.set('kb-pack',pack);}
@@ -516,7 +520,7 @@ async function activate(list,force){
   try{
     const ds=await Promise.all(sel.map(m=>loadMah(m,force)));
     /* önbellek temizliği: seçili olmayanlardan en fazla 2 tane kalsın */
-    const keep=new Set([...(sel||[]),...(pack||[])].map(m=>'kb-p4-'+m));const ks=Object.keys(localStorage).filter(x=>x.startsWith('kb-p4-')&&!keep.has(x));if(ks.length>2)ks.forEach(k=>localStorage.removeItem(k));
+    const keep=new Set([...(sel||[]),...(pack||[])].map(m=>'kb-p5-'+m));const ks=Object.keys(localStorage).filter(x=>x.startsWith('kb-p5-')&&!keep.has(x));if(ks.length>2)ks.forEach(k=>localStorage.removeItem(k));
     data={k:[],polys:[],poly:[],mids:{}};
     ds.forEach((d,i)=>{const m=sel[i];for(const k of d.k)data.k.push([k[0],k[1],k[2],k[3],m]);if(d.poly){data.polys.push({n:m,p:d.poly});data.poly.push(...d.poly);}data.mids[m]=d.mid;});
     if(!data.poly.length)data.poly=null;
@@ -540,7 +544,7 @@ const packIdx={};
 function packSearch(st){
   const out=[];
   for(const m of pack){if(m===mah)continue;
-    if(!packIdx[m]){const d=store.get('kb-p4-'+m);if(!d){loadMah(m).catch(()=>{});continue;}packIdx[m]=mkStreets(d.k,m);}
+    if(!packIdx[m]){const d=store.get('kb-p5-'+m);if(!d){loadMah(m).catch(()=>{});continue;}packIdx[m]=mkStreets(d.k,m);}
     for(const s of packIdx[m]){const sc=score(st,s);if(sc>=60)out.push({s,m,sc});}}
   return out.sort((a,b)=>b.sc-a.sc).slice(0,5);
 }
@@ -660,7 +664,7 @@ function goNo(s,no,first){
       if(exact){map.setView([hit[0],hit[1]],19,{animate:false});
         showTip('<b style="color:#1f8a4c;font-size:18px">✓ '+esc(lastNo)+' bulundu.</b> Kamera kapının olduğu yerde; <b>yeşil noktaya dokun</b>, altta <b>Yol tarifi al</b> çıkar.<br><small>Mor nokta da çıkarsa: o kapının eski numarası '+esc(lastNo)+'; paket eski adresle yazılmış olabilir.</small>',9000);}
       else{const z=map.getBoundsZoom(sb.pad(0.08));if(z>=18)map.fitBounds(sb.pad(0.08),{maxZoom:19,animate:false});else map.setView([hit[0],hit[1]],18,{animate:false});
-        showTip('<b style="color:#b26a00;font-size:18px">'+esc(lastNo)+' eski listede yok.</b> Belediyenin güncel numarasında varsa <b>yeşil nokta</b> olarak görünür: '+(z>=18?'sokağın tamamı ekranda,':'en yakın numaraya gittim,')+' yeşili bul ve dokun. Yeşil yoksa bu numara bu sokakta yok; müşteriyi ara.',12000);}
+        showTip('<b style="color:#b26a00;font-size:18px">'+esc(lastNo)+' listede yok.</b> Belediyenin güncel numarasında varsa <b>yeşil nokta</b> olarak görünür: '+(z>=18?'sokağın tamamı ekranda,':'en yakın numaraya gittim,')+' yeşili bul ve dokun. Yeşil yoksa bu numara bu sokakta yok; müşteriyi ara.',12000);}
     }
   }
   if(first&&!no){map.fitBounds(L.latLngBounds(s.pts.map(p=>[p[0],p[1]])).pad(0.15),{maxZoom:19,animate:false});
@@ -726,8 +730,8 @@ function navBtns(lat,lon,p){
 }
 /* öğrenen otomatik: dokunduğun yeşil kapı (mahalle+sokak+no) bu telefonda hatırlanır */
 const lkey=(s,no)=>fold(s.m||mah||'')+'|'+fold(s.n.replace(/\.$/,''))+'|'+up(no);
-function learnGet(s,no){const L2=store.get('kb-learn')||{};return L2[lkey(s,no)]||null;}
-function learnSet(s,no,ll){const L2=store.get('kb-learn')||{};L2[lkey(s,no)]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];store.set('kb-learn',L2);}
+function learnGet(s,no){const L2=store.get('kb-learn2')||{};return L2[lkey(s,no)]||null;}
+function learnSet(s,no,ll){const L2=store.get('kb-learn2')||{};L2[lkey(s,no)]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];store.set('kb-learn2',L2);}
 /* ---- yeşil kapıya dokununca: tam adres + 3 sn sonra varsayılan navigasyon (Geç / İptal) ---- */
 const NAVN={apple:'Apple Haritalar',google:'Google Haritalar',yandex:'Yandex Haritalar'};
 const navPref=()=>{try{return localStorage.getItem('kb-nav2')||''}catch(e){return ''}};
@@ -986,9 +990,9 @@ async function getBina(box,seen,out,depth){
 }
 async function download(m,say){
   say('kapı numaraları');
-  const f=await getJ(OLD+encodeURIComponent("mahalle_adi='"+m.replace(/'/g,"''")+"'"));
+  const f=await kapiNow(m);
   if(!f.length)throw new Error('numara bulunamadı');
-  const d={t:Date.now(),mid:f[0].properties.mahalle_id??null,poly:null,
+  const d={v:KV,t:Date.now(),mid:f[0].properties.mahalle_id??null,poly:null,
     k:f.map(x=>[x.properties.yol_adi||'',+x.geometry.coordinates[1].toFixed(6),+x.geometry.coordinates[0].toFixed(6),String(x.properties.kapi_no||'')])};
   const e=f.map(x=>String(x.properties.eski_kapi_no||''));
   say('mahalle sınırı');
@@ -1002,7 +1006,7 @@ async function download(m,say){
   const all=await loadAllMah();if(!all)throw new Error('mahalle listesi alınamadı');
   const rec={m,t:Date.now(),d,e,roads,bina};
   await idb('readwrite',s=>s.put(rec));
-  off.set(m,rec);store.set('kb-hasoff',1);store.set('kb-p4-'+m,d);try{localStorage.removeItem('kb-yol-'+d.mid);}catch(x){}
+  off.set(m,rec);store.set('kb-hasoff',1);store.set('kb-p5-'+m,d);try{localStorage.removeItem('kb-yol-'+d.mid);}catch(x){}
 }
 const offByMid=mid=>[...off.values()].find(r=>String(r.d.mid)===String(mid));
 /* indir düğmesi (mahalle seçme ekranında) */
@@ -1130,7 +1134,20 @@ map.on('moveend zoomend resize',later);
 function firstRun(){
   if(off.size)return;multi=true;pickSel=new Set(pack||sel);$('pick').hidden=false;$('pq').value='';drawPick();
 }
-offReady.then(()=>{offLoaded=true;drawDl();refreshOff();firstRun();});
+/* eski (yanlış numaralı) indirmeleri internet varken kendiliğinden yenile */
+let fixing=false;
+async function fixOld(){
+  const old=[...off.values()].filter(r=>r.d.v!==KV).map(r=>r.m);if(!old.length||fixing)return;
+  const warn=()=>showTip('<b style="color:#c5221f">⚠ Haritadaki kapı numaraları ESKİ.</b> İnterneti aç; güncelleri kendiliğinden indirilecek.',6e8);
+  if(!navigator.onLine){warn();return;}
+  fixing=true;let i=0;
+  try{for(const m of old){i++;await download(m,t=>showTip('<b>Kapı numaraları güncelleniyor</b> '+i+'/'+old.length+' · '+esc(tc(m))+': '+t+'…',6e8));}
+    await activate([mah]);drawDl();showTip('✓ Kapı numaraları güncellendi.',6000);}
+  catch(e){showTip('<b style="color:#c5221f">⚠ Numaralar güncellenemedi, haritadakiler ESKİ.</b> ⚙ → Haritaları güncelle ile tekrar dene.',6e8);}
+  fixing=false;
+}
+addEventListener('online',fixOld);
+offReady.then(()=>{offLoaded=true;drawDl();refreshOff();firstRun();Object.keys(localStorage).filter(x=>x.startsWith('kb-p4-')).forEach(x=>localStorage.removeItem(x));setTimeout(fixOld,800);});
 /* ---- ayarlar: indirilen haritaları güncelle ---- */
 function settings(){
   const w=document.createElement('div');w.className='ynt';const l=dlList(),have=l.filter(m=>off.has(m));
@@ -1249,7 +1266,7 @@ $('tabp').onclick=()=>{$('stp').hidden=true;$('pick').hidden=true;$('toki').hidd
   const t=new Date(),y=new Date(t.getTime()-864e5),yr=work[iso(y)];pfDay=t.getHours()<5&&yr&&yr.s&&!yr.e?iso(y):iso(t);drawPerf();$('perf').hidden=false;tabOn('tabp');};
 for(const i of ['tabm','tkb','stb'])$(i).addEventListener('click',()=>{$('perf').hidden=true;tabOn('tabm');});
 /* yedek: telefondaki kayıtlar tek dosyaya */
-const BK=['kb-places','kb-work','kb-toki','kb-stops','kb-regions','kb-learn'];
+const BK=['kb-places','kb-work','kb-toki','kb-stops','kb-regions','kb-learn2'];
 function backup(){const d={};for(const k of BK){const v=store.get(k);if(v)d[k]=v;}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='kurye-cebi-yedek-'+iso(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
 function restore(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
