@@ -1,6 +1,6 @@
 /* Kapı Bul – uygulama kabuğu ve otomatik güncelleme.
    İndirilen mahalle verisi burada değil, IndexedDB'de durur (index.html). */
-const SHELL = 'kb-shell-v63';
+const SHELL = 'kb-shell-v64';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './leaflet.min.js', './leaflet.min.css', './maplibre-gl.js', './maplibre-gl.css', './fonts/noto/0-255.pbf', './fonts/noto/256-511.pbf', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

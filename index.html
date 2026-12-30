@@ -1165,10 +1165,30 @@ async function firstRun(){
   }
   multi=true;pickSel=new Set(pack||sel);$('pick').hidden=false;$('pq').value='';drawPick();
 }
-/* APK geri tuşu: açık pencereyi kapat */
-window.kbBack=()=>{const y=document.querySelector('.ynt');if(y){y.remove();return true;}
-  for(const [id,btn] of [['toki',null],['stp',null],['perf','tabm'],['pick','pclose'],['sheet','sx']]){const e=$(id);if(e&&!e.hidden){const b=btn&&$(btn);if(b)b.click();if(!e.hidden)e.hidden=true;return true;}}
-  return false;};
+/* geri tuşu: açık olanı kapatıp haritaya döner. Kapatacak şey yoksa false. */
+const shown=id=>{const e=$(id);return !!e&&!e.hidden;};
+const backLayer=()=>{if(document.querySelector('.ynt'))return 'ynt';
+  for(const id of ['toki','stp','perf','pick','sheet'])if(shown(id))return id;
+  if(rt)return 'rota';
+  if($('q').value||$('sug').innerHTML)return 'ara';
+  return '';};
+window.kbBack=()=>{const l=backLayer();if(!l)return false;
+  if(l==='ynt')document.querySelector('.ynt').remove();
+  else if(l==='toki')$('tksave').click();
+  else if(l==='stp')$('stclose').click();
+  else if(l==='perf')$('tabm').click();
+  else if(l==='pick')$('pclose').click();
+  else if(l==='sheet'){$('sx')?$('sx').click():($('sheet').hidden=true);}
+  else if(l==='rota')stopRoute();
+  else{$('qx').click();document.activeElement&&document.activeElement.blur();}
+  return true;};
+/* tarayıcıda / ana ekrana eklenen sitede: açık pencere varken geçmişe bir adım ekle */
+if(!window.KBApp){
+  let guard=false;
+  const arm=()=>setTimeout(()=>{if(!guard&&backLayer()){history.pushState({kb:1},'');guard=true;}},60);
+  addEventListener('click',arm,true);addEventListener('input',arm,true);
+  addEventListener('popstate',()=>{guard=false;if(window.kbBack())arm();else history.back();});
+}
 /* eski (yanlış numaralı) indirmeleri internet varken kendiliğinden yenile */
 let fixing=false;
 async function fixOld(){
