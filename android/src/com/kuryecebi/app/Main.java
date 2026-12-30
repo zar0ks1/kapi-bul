@@ -135,7 +135,11 @@ public class Main extends Activity {
                 out.write(text.getBytes("UTF-8"));
                 out.close();
             } catch (Exception e) {
-                runOnUiThread(() -> android.widget.Toast.makeText(Main.this, "Yedek kaydedilemedi", android.widget.Toast.LENGTH_LONG).show());
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        android.widget.Toast.makeText(Main.this, "Dosya kaydedilemedi", android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
             }
         }
     }
@@ -157,8 +161,10 @@ public class Main extends Activity {
     }
 
     @Override public void onBackPressed() {
-        web.evaluateJavascript("!!(window.kbBack&&window.kbBack())", v -> {
-            if (!"true".equals(v)) moveTaskToBack(true);
+        web.evaluateJavascript("!!(window.kbBack&&window.kbBack())", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String v) {
+                if (!"true".equals(v)) moveTaskToBack(true);
+            }
         });
     }
 
