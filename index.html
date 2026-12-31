@@ -230,6 +230,11 @@ button:active,.btn:active{filter:brightness(.92)}
 .pfc label{display:block;font-size:13px;color:var(--mut)}
 .pfc input,.pff input{border:1.5px solid var(--line);margin-top:2px}
 .pfc button{width:100%;margin-top:6px}
+.pfdays{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pfday{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:52px;padding:6px 2px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:#111827;font-size:14px;font-weight:700;line-height:1.2}
+.pfday small{display:block;font-weight:400;font-size:11px}
+.pfday.on{background:#1a4c9c;border-color:#1a4c9c;color:#fff}
+.pfday.on small{color:#fff}
 .pff{display:grid;gap:6px;flex:1 1 100%}
 .plh{font-weight:700;margin:12px 0 4px}
 .plr{display:flex!important;justify-content:flex-start!important;width:100%;margin-bottom:6px;background:#fff4e0!important;color:#7a3d00!important;text-align:left}
@@ -1304,15 +1309,26 @@ function pfStats(){
 }
 function drawPerf(){
   const r=work[pfDay]||{};
+  /* bugün ve geçmiş 3 gün tek dokunuşla; eksik kalan günde uyarı işareti */
+  const now=new Date(),last=[0,1,2,3].map(i=>{const d=new Date(now);d.setDate(d.getDate()-i);return d;});
+  const sub=(d,i)=>{const x=work[iso(d)],miss=i&&x&&(x.s||x.e||x.n)&&!(x.s&&x.e&&x.n);return d.getDate()+' '+d.toLocaleDateString('tr-TR',{month:'short'})+(miss?'<br>eksik':'');};
+  const chips=last.map((d,i)=>{const k=iso(d);
+    return '<button type="button" class="pfday'+(k===pfDay?' on':'')+'" data-d="'+k+'" aria-pressed="'+(k===pfDay)+'">'+(i===0?'Bugün':i===1?'Dün':d.toLocaleDateString('tr-TR',{weekday:'long'}))+'<small>'+sub(d,i)+'</small></button>';}).join('');
+  /* "şimdiki saati yaz" tuşları yalnız bugünde (ve gece yarısını aşan açık vardiyada) */
+  const live=pfDay===iso(now)||(pfDay===iso(last[1])&&now.getHours()<5&&!!r.s&&!r.e);
   $('perf').innerHTML='<div class="pfw"><div style="font-size:24px;font-weight:700">Performans</div>'
-   +'<div class="pfc"><label>Gün<input type="date" id="pfd"></label><div class="pfg" style="margin-top:8px">'
+   +'<div class="pfdays">'+chips+'</div>'
+   +'<div class="pfc"><label>Başka gün<input type="date" id="pfd"></label><div class="pfg" style="margin-top:8px">'
    +'<div><label>Başlama<input type="time" id="pf_s"></label><button type="button" id="pfb">İşe başladım</button></div>'
    +'<div><label>Bitiş<input type="time" id="pf_e"></label><button type="button" id="pfe">Bitirdim</button></div>'
    +'<label>Mola (dk, isteğe bağlı)<input type="number" inputmode="numeric" min="0" id="pf_mola"></label><label>Attığın paket<input type="number" inputmode="numeric" min="0" id="pf_n"></label></div></div><div id="pfs"></div></div>';
-  $('pfd').value=pfDay;$('pfd').onchange=()=>{if($('pfd').value){pfDay=$('pfd').value;drawPerf();}};
-  const set=(k,v)=>{work[pfDay]=Object.assign({},work[pfDay],{[k]:v});store.set('kb-work',work);pfStats();};
+  if(!live){$('pfb').remove();$('pfe').remove();}
+  for(const b of $('perf').querySelectorAll('.pfday'))b.onclick=()=>{pfDay=b.dataset.d;drawPerf();};
+  $('pfd').max=iso(now);$('pfd').value=pfDay;$('pfd').onchange=()=>{if($('pfd').value){pfDay=$('pfd').value;drawPerf();}};
+  const set=(k,v)=>{work[pfDay]=Object.assign({},work[pfDay],{[k]:v});store.set('kb-work',work);pfStats();
+    last.forEach((d,i)=>{const c=$('perf').querySelector('.pfday[data-d="'+iso(d)+'"] small');if(c)c.innerHTML=sub(d,i);});};
   for(const k of ['s','e','mola','n']){const i=$('pf_'+k);i.value=r[k]||'';i.oninput=()=>set(k,i.value);}
-  for(const [id,k] of [['pfb','s'],['pfe','e']])$(id).onclick=()=>{const i=$('pf_'+k);if(i.value&&!confirm('Yazılı saat '+i.value+'. Şimdiki saatle değiştirilsin mi?'))return;i.value=hm();set(k,i.value);};
+  for(const [id,k] of live?[['pfb','s'],['pfe','e']]:[])$(id).onclick=()=>{const i=$('pf_'+k);if(i.value&&!confirm('Yazılı saat '+i.value+'. Şimdiki saatle değiştirilsin mi?'))return;i.value=hm();set(k,i.value);};
   pfStats();
 }
 const tabOn=id=>{for(const i of ['tabm','tabp'])$(i).classList.toggle('on',i===id);};
